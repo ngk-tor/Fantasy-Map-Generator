@@ -1,3 +1,21 @@
+/**
+ * @module draw-scalebar
+ * @description Renders the map scale bar indicator.
+ *
+ * Creates an SVG scale bar showing distance in the configured unit.
+ * Auto-sizes to fit nicely on the map at different zoom levels.
+ *
+ * @depends distanceScale - Distance unit scale factor
+ * @depends scale - Current zoom level
+ * @modifies scaleBar - SVG group for scale bar
+ *
+ * @example
+ * // Render scale bar at current zoom
+ * drawScaleBar(scaleBarElement, scale);
+ *
+ * // Fit scale bar to viewport
+ * fitScaleBar(scaleBarElement, width, height);
+ */
 import type { Selection } from "d3";
 import { range } from "d3";
 import { rn } from "../utils";

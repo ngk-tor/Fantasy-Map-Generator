@@ -1,3 +1,24 @@
+/**
+ * @module draw-burg-icons
+ * @description Renders city/settlement icons on the map.
+ *
+ * Creates SVG use elements for burg icons, grouped by burg group type.
+ * Handles creation, updating, and removal of individual burg icons.
+ *
+ * @depends pack.burgs - Burg data to render
+ * @depends options.burgs.groups - Icon group definitions
+ * @modifies burgIcons - SVG group for burg icons
+ *
+ * @example
+ * // Render all burg icons
+ * drawBurgIcons();
+ *
+ * // Render single burg icon
+ * drawBurgIcon(burg);
+ *
+ * // Remove a burg icon
+ * removeBurgIcon(burgId);
+ */
 import type { Burg } from "../modules/burgs-generator";
 
 declare global {

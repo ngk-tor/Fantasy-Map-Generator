@@ -1,3 +1,30 @@
+/**
+ * @module cultures-generator
+ * @description Generates cultural groups and their territorial expansion.
+ *
+ * Places culture centers based on terrain preferences (each culture type
+ * has preferred biomes and terrain). Expands cultures using a cost-based
+ * flood-fill algorithm considering terrain, biomes, and rivers.
+ *
+ * @depends pack.cells.h - Height for terrain classification
+ * @depends pack.cells.biome - Biome for expansion costs
+ * @depends pack.cells.s - Suitability for center placement
+ * @depends pack.cells.harbor - Coastal detection
+ * @depends pack.features - Water features
+ * @depends grid.cells.temp - Temperature for center placement
+ * @modifies pack.cultures - Creates culture entities
+ * @modifies pack.cells.culture - Assigns cells to cultures
+ *
+ * @example
+ * // Generate cultures
+ * Cultures.generate();
+ *
+ * // Expand cultures after regeneration
+ * Cultures.expand();
+ *
+ * // Add a new culture at a cell
+ * Cultures.add(centerCellId);
+ */
 import { max, quadtree, range } from "d3";
 import {
   abbreviate,

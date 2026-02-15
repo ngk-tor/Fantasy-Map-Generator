@@ -1,3 +1,29 @@
+/**
+ * @module routes-generator
+ * @description Generates road and sea route networks connecting settlements.
+ *
+ * Creates routes between burgs using pathfinding with terrain-based costs.
+ * Routes connect capitals, towns, and important locations. Sea routes
+ * connect coastal ports across water bodies.
+ *
+ * @depends pack.burgs - Settlement locations to connect
+ * @depends pack.states - State capitals for priority routing
+ * @depends pack.cells.h - Height for land/water detection
+ * @depends pack.cells.t - Terrain type for movement costs
+ * @depends grid.cells.temp - Temperature for sea ice
+ * @modifies pack.routes - Creates route entities
+ * @modifies pack.cells.routes - Route connections per cell
+ *
+ * @example
+ * // Generate all routes
+ * Routes.generate();
+ *
+ * // Connect a new burg to existing network
+ * const route = Routes.connect(burgCellId);
+ *
+ * // Check if cell is a crossroad
+ * const isCrossroad = Routes.isCrossroad(cellId);
+ */
 import { curveCatmullRom, line } from "d3";
 import Delaunator from "delaunator";
 import {

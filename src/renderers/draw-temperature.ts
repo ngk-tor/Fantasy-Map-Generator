@@ -1,3 +1,18 @@
+/**
+ * @module draw-temperature
+ * @description Renders temperature overlay as colored isotherms.
+ *
+ * Creates SVG paths showing temperature bands using a spectral
+ * color scale. Temperature values are interpolated between cells.
+ *
+ * @depends grid.cells.temp - Temperature values
+ * @depends grid.vertices - Vertex data for contours
+ * @modifies temperature - SVG group for temperature overlay
+ *
+ * @example
+ * // Render temperature overlay
+ * drawTemperature();
+ */
 import {
   color,
   curveBasisClosed,

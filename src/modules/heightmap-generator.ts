@@ -1,3 +1,22 @@
+/**
+ * @module heightmap-generator
+ * @description Generates terrain elevation using procedural algorithms.
+ *
+ * Creates heightmaps using various tools: Hills, Ranges, Pits, Troughs,
+ * Straits, and modifiers (Smooth, Add, Multiply, Invert). Uses templates
+ * for predefined terrain types or allows manual editing.
+ *
+ * @depends grid - Grid structure with cells and vertices
+ * @depends heightmapTemplates - Template definitions
+ * @modifies grid.cells.h - Height values (0-255)
+ *
+ * @example
+ * // Generate heightmap from template
+ * HeightmapGenerator.generate();
+ *
+ * // Apply a specific tool
+ * HeightmapGenerator.applyTool("Hill", { x, y, radius, height });
+ */
 import Alea from "alea";
 import { range as d3Range, leastIndex, mean } from "d3";
 import {

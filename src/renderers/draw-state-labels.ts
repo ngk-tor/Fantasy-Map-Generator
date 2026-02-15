@@ -1,3 +1,21 @@
+/**
+ * @module draw-state-labels
+ * @description Renders country/state name labels on the map.
+ *
+ * Calculates optimal label placement using the state's pole of inaccessibility,
+ * then generates curved text paths that fit within state boundaries.
+ *
+ * @depends pack.states - State data for labels
+ * @depends pack.cells.state - Cell state assignment for boundaries
+ * @modifies labels - SVG group for state labels
+ *
+ * @example
+ * // Render all state labels
+ * drawStateLabels();
+ *
+ * // Render specific state labels
+ * drawStateLabels([stateId1, stateId2]);
+ */
 import { curveNatural, line, max, select } from "d3";
 import {
   drawPath,

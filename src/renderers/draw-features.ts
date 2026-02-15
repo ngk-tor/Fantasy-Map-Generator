@@ -1,3 +1,25 @@
+/**
+ * @module draw-features
+ * @description Renders geographic features (coastlines, lakes, land masks).
+ *
+ * Generates SVG paths for islands and lakes, creates land/water masks
+ * for clipping, and organizes features into appropriate SVG groups.
+ *
+ * @depends pack.features - Feature data to render
+ * @depends pack.vertices.p - Vertex coordinates for paths
+ * @modifies defs#featurePaths - SVG path definitions
+ * @modifies defs#land - Land mask
+ * @modifies defs#water - Water mask
+ * @modifies coastline - Coastline SVG groups
+ * @modifies lakes - Lake SVG groups
+ *
+ * @example
+ * // Render all features
+ * drawFeatures();
+ *
+ * // Get path for a single feature
+ * const path = getFeaturePath(feature);
+ */
 import { curveBasisClosed, line, select } from "d3";
 import type { PackedGraphFeature } from "../modules/features";
 import { clipPoly, round } from "../utils";

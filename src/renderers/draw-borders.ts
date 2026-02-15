@@ -1,3 +1,21 @@
+/**
+ * @module draw-borders
+ * @description Renders state and province borders on the map.
+ *
+ * Traces borders along cell boundaries between different states and
+ * provinces, generating SVG paths for rendering.
+ *
+ * @depends pack.cells.state - State assignment per cell
+ * @depends pack.cells.province - Province assignment per cell
+ * @depends pack.cells.h - Height for land detection
+ * @depends pack.vertices - Vertex coordinates for border paths
+ * @modifies svg#stateBorders - State border paths
+ * @modifies svg#provinceBorders - Province border paths
+ *
+ * @example
+ * // Render all borders
+ * drawBorders();
+ */
 declare global {
   var drawBorders: () => void;
 }

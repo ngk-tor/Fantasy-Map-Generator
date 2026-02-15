@@ -1,3 +1,23 @@
+/**
+ * @module names-generator
+ * @description Generates procedural names for map entities.
+ *
+ * Uses Markov chains built from name bases to generate culturally-appropriate
+ * names for burgs, states, cultures, rivers, and other entities.
+ *
+ * @depends nameBases - Array of name base configurations
+ * @modifies chains - Cached Markov chains per name base
+ *
+ * @example
+ * // Generate a name for a culture
+ * const name = Names.getCulture(cultureId);
+ *
+ * // Generate a state name
+ * const stateName = Names.getState(baseName, cultureId);
+ *
+ * // Generate from a specific base
+ * const name = Names.getBase(baseId, minLen, maxLen, suffix);
+ */
 import { capitalize, isVowel, last, P, ra, rand } from "../utils";
 
 declare global {

@@ -1,3 +1,25 @@
+/**
+ * @module religions-generator
+ * @description Generates religions and their territorial spread.
+ *
+ * Creates various religion types (Folk, Organized, Cult, Heresy) with
+ * different expansion patterns (culture-based, state-based, global).
+ * Generates deity names, religion names, and codes.
+ *
+ * @depends pack.states - State boundaries for state religions
+ * @depends pack.cultures - Culture for folk religions and naming
+ * @depends pack.cells.state - Cell state assignment
+ * @depends pack.cells.culture - Cell culture assignment
+ * @modifies pack.religions - Creates religion entities
+ * @modifies pack.cells.religion - Assigns cells to religions
+ *
+ * @example
+ * // Generate religions
+ * Religions.generate();
+ *
+ * // Add a new religion at a cell
+ * Religions.add(centerCellId);
+ */
 import { quadtree } from "d3";
 import {
   abbreviate,

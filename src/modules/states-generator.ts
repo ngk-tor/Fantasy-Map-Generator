@@ -1,3 +1,29 @@
+/**
+ * @module states-generator
+ * @description Generates political states/nations on the map.
+ *
+ * Creates states centered on capital cities and expands them using a cost-based
+ * algorithm. Generates diplomatic relations, historical campaigns, and government forms.
+ *
+ * @depends pack.burgs - Capital cities become state centers
+ * @depends pack.cultures - Culture affects expansion costs and naming
+ * @depends pack.cells.biome - Biome affects expansion costs
+ * @depends pack.cells.h - Height affects expansion costs
+ * @depends pack.features - Water bodies affect expansion
+ * @modifies pack.states - Creates state entities with government forms
+ * @modifies pack.cells.state - Assigns cells to states
+ * @modifies pack.burgs[].state - Updates burg ownership
+ *
+ * @example
+ * // Generate all states
+ * States.generate();
+ *
+ * // Regenerate state expansion only
+ * States.expandStates();
+ *
+ * // Calculate state statistics
+ * States.collectStatistics();
+ */
 import { mean, median, sum } from "d3";
 import {
   byId,

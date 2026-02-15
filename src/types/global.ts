@@ -1,20 +1,59 @@
 import type { Selection } from "d3";
 import type { NameBase } from "../modules/names-generator";
+import type { Grid } from "./Grid";
+import type { BiomesData, MapOptions } from "./Options";
 import type { PackedGraph } from "./PackedGraph";
 
 declare global {
+  /**
+   * Random seed for reproducible map generation.
+   * Used with Alea PRNG for deterministic results.
+   */
   var seed: string;
-  var pack: PackedGraph;
-  var grid: any;
-  var graphHeight: number;
-  var graphWidth: number;
-  var TIME: boolean;
-  var WARN: boolean;
-  var ERROR: boolean;
-  var DEBUG: { stateLabels?: boolean; [key: string]: boolean | undefined };
-  var options: any;
 
-  var heightmapTemplates: any;
+  /**
+   * Main compressed map data structure.
+   * Contains all entity arrays and cell data.
+   * @see PackedGraph
+   */
+  var pack: PackedGraph;
+
+  /**
+   * Initial coarse Voronoi graph.
+   * Created first, then packed into `pack`.
+   * @see Grid
+   */
+  var grid: Grid;
+
+  /** Map height in pixels */
+  var graphHeight: number;
+
+  /** Map width in pixels */
+  var graphWidth: number;
+
+  /** Enable console.time performance logging */
+  var TIME: boolean;
+
+  /** Enable warning messages */
+  var WARN: boolean;
+
+  /** Enable error messages */
+  var ERROR: boolean;
+
+  /** Debug options for various features */
+  var DEBUG: { stateLabels?: boolean; [key: string]: boolean | undefined };
+
+  /**
+   * Map generation and display options.
+   * Contains user settings for generation, display, and entities.
+   * @see MapOptions
+   */
+  var options: MapOptions;
+
+  /** Heightmap generation templates */
+  var heightmapTemplates: HeightmapTemplate[];
+
+  /** Routes module instance */
   var Routes: any;
   var populationRate: number;
   var urbanDensity: number;
@@ -52,16 +91,11 @@ declare global {
   var svgHeight: number;
   var viewbox: Selection<SVGElement, unknown, null, undefined>;
   var routes: Selection<SVGElement, unknown, null, undefined>;
-  var biomesData: {
-    i: number[];
-    name: string[];
-    color: string[];
-    biomesMatrix: Uint8Array[];
-    habitability: number[];
-    iconsDensity: number[];
-    icons: string[][];
-    cost: number[];
-  };
+  /**
+   * Biome configuration data.
+   * Defines properties for each biome type including colors, habitability, and costs.
+   */
+  var biomesData: BiomesData;
   var COA: any;
   var notes: any[];
   var style: {
@@ -86,4 +120,40 @@ declare global {
   var unlock: (settingId: string) => void;
   var $: (selector: any) => any;
   var scale: number;
+
+  /** Find cell at given coordinates */
+  var findCell: (
+    x: number,
+    y: number,
+    radius?: number,
+    graph?: PackedGraph,
+  ) => number | undefined;
+
+  /** Draw burg icon on map */
+  var drawBurgIcon: (burg: import("../modules/burgs-generator").Burg) => void;
+
+  /** Draw burg label on map */
+  var drawBurgLabel: (burg: import("../modules/burgs-generator").Burg) => void;
+
+  /** Remove burg icon from map */
+  var removeBurgIcon: (burgId: number) => void;
+
+  /** Remove burg label from map */
+  var removeBurgLabel: (burgId: number) => void;
+}
+
+/**
+ * Heightmap generation template.
+ */
+interface HeightmapTemplate {
+  name: string;
+  steps: HeightmapStep[];
+}
+
+/**
+ * Single step in heightmap generation.
+ */
+interface HeightmapStep {
+  type: string;
+  [key: string]: unknown;
 }

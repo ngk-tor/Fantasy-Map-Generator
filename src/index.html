@@ -2232,6 +2232,12 @@
 
           <div class="separator">Show</div>
           <div class="grid">
+            <button
+              id="aiChatButton"
+              data-tip="Open AI Map Assistant to modify the map using natural language (requires Ollama)"
+            >
+              AI Chat
+            </button>
             <button id="overviewCellsButton" data-tip="Click to open Cell details view" data-shortcut="Shift + E">
               Cells
             </button>
@@ -5029,6 +5035,33 @@
               />
             </label>
           </div>
+        </div>
+      </div>
+
+      <div id="aiChatbot" class="dialog stable" style="display: none">
+        <div class="ai-chat-container">
+          <div id="aiChatMessages" class="ai-chat-messages"></div>
+          <div class="ai-chat-input">
+            <textarea
+              id="aiChatPrompt"
+              placeholder="Ask me to modify your map... (e.g., 'Add a city called Riverdale' or 'List all states')"
+              rows="2"
+            ></textarea>
+            <button id="aiChatSend" class="icon-play" data-tip="Send message (Enter)"></button>
+          </div>
+          <details class="ai-chat-settings">
+            <summary>Settings</summary>
+            <div class="ai-chat-settings-content">
+              <label data-tip="Select an Ollama model from locally available models">
+                Model:
+                <select id="aiChatModel" style="width: 150px">
+                  <option value="">Loading models...</option>
+                </select>
+                <button id="aiChatRefreshModels" class="icon-arrows-cw" data-tip="Refresh available models"></button>
+              </label>
+              <button id="aiChatClear" class="icon-trash" data-tip="Clear chat history"></button>
+            </div>
+          </details>
         </div>
       </div>
 

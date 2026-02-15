@@ -1,3 +1,23 @@
+/**
+ * @module provinces-generator
+ * @description Generates provinces as subdivisions within states.
+ *
+ * Creates administrative divisions within each state, assigning provincial
+ * capitals and generating province names based on state government form.
+ *
+ * @depends pack.states - State boundaries and government forms
+ * @depends pack.burgs - Potential provincial capitals
+ * @depends pack.cells.state - Cell state assignment
+ * @modifies pack.provinces - Creates province entities
+ * @modifies pack.cells.province - Assigns cells to provinces
+ *
+ * @example
+ * // Generate provinces
+ * Provinces.generate();
+ *
+ * // Regenerate provinces (new random seed)
+ * Provinces.generate(true);
+ */
 import Alea from "alea";
 import { max } from "d3";
 import {

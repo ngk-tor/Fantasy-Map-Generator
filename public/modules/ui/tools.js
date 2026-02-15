@@ -27,6 +27,7 @@ toolsContent.addEventListener("click", function (event) {
   else if (button === "overviewMilitaryButton") overviewMilitary();
   else if (button === "overviewMarkersButton") overviewMarkers();
   else if (button === "overviewCellsButton") viewCellDetails();
+  else if (button === "aiChatButton") openAiChat();
 
   // click on Regenerate buttons
   if (event.target.parentNode.id === "regenerateFeature") {
@@ -983,4 +984,12 @@ function viewCellDetails() {
 async function overviewCharts() {
   const Overview = await import("../dynamic/overview/charts-overview.js?v=1.99.00");
   Overview.open();
+}
+
+function openAiChat() {
+  if (typeof AiChat !== "undefined" && AiChat.open) {
+    AiChat.open();
+  } else {
+    tip("AI Chat module is not loaded. Please refresh the page.", false, "error");
+  }
 }

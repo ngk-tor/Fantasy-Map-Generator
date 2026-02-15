@@ -1,3 +1,24 @@
+/**
+ * @module biomes
+ * @description Assigns biomes to cells based on temperature and precipitation.
+ *
+ * Uses a biome matrix mapping temperature/precipitation combinations to
+ * biome types. Provides default biome configurations and handles biome
+ * assignment for land cells.
+ *
+ * @depends pack.cells.h - Height (only land cells get biomes)
+ * @depends grid.cells.temp - Temperature values
+ * @depends grid.cells.prec - Precipitation values
+ * @modifies pack.cells.biome - Assigns biome IDs to cells
+ * @modifies biomesData - Biome configuration (colors, names, costs)
+ *
+ * @example
+ * // Get default biome configuration
+ * const biomes = Biomes.getDefault();
+ *
+ * // Assign biomes to cells
+ * Biomes.define();
+ */
 import { mean, range } from "d3";
 import { rn } from "../utils";
 

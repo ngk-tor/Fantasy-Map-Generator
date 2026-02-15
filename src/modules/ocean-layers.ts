@@ -1,3 +1,18 @@
+/**
+ * @module ocean-layers
+ * @description Generates decorative ocean depth layers for rendering.
+ *
+ * Creates visual depth contours in ocean areas based on the distance
+ * field. Used for the styled ocean depth effect on maps.
+ *
+ * @depends grid.cells.t - Distance field for depth layers
+ * @depends grid.vertices - Vertex data for polygon generation
+ * @modifies oceanLayers - SVG element for ocean rendering
+ *
+ * @example
+ * // Draw ocean layers
+ * OceanLayers();
+ */
 import type { Selection } from "d3";
 import { curveBasisClosed, line } from "d3";
 import { clipPoly, P, rn, round } from "../utils";

@@ -1,3 +1,23 @@
+/**
+ * @module draw-emblems
+ * @description Renders coats of arms (emblems) for states, provinces, and burgs.
+ *
+ * Uses force simulation for collision detection to prevent emblem overlap.
+ * Triggers COA rendering for each emblem group.
+ *
+ * @depends pack.states - State emblems
+ * @depends pack.provinces - Province emblems
+ * @depends pack.burgs - Burg emblems
+ * @depends COArenderer - Coat of arms rendering engine
+ * @modifies emblems - SVG group for emblems
+ *
+ * @example
+ * // Render all emblems
+ * drawEmblems();
+ *
+ * // Render COAs for a specific group
+ * await renderGroupCOAs(svgGroup);
+ */
 import { forceCollide, forceSimulation, timeout } from "d3";
 import type { Burg } from "../modules/burgs-generator";
 import type { State } from "../modules/states-generator";

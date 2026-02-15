@@ -1,3 +1,24 @@
+/**
+ * @module draw-burg-labels
+ * @description Renders city/settlement name labels on the map.
+ *
+ * Creates SVG text elements for burg names, grouped by burg group type.
+ * Handles positioning with configurable dx/dy offsets.
+ *
+ * @depends pack.burgs - Burg data for labels
+ * @depends options.burgs.groups - Label group definitions
+ * @modifies burgLabels - SVG group for burg labels
+ *
+ * @example
+ * // Render all burg labels
+ * drawBurgLabels();
+ *
+ * // Render single burg label
+ * drawBurgLabel(burg);
+ *
+ * // Remove a burg label
+ * removeBurgLabel(burgId);
+ */
 import type { Burg } from "../modules/burgs-generator";
 
 declare global {

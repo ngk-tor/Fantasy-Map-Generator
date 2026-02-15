@@ -1,3 +1,19 @@
+/**
+ * @module ice
+ * @description Generates ice and glacier features based on temperature.
+ *
+ * Creates glaciers on high-altitude cold areas and icebergs in cold
+ * ocean waters. Generates visual polygons for ice rendering.
+ *
+ * @depends grid.cells.temp - Temperature for ice determination
+ * @depends pack.cells.h - Height for glacier placement
+ * @depends pack.features - Ocean features for icebergs
+ * @modifies pack.ice - Creates ice entities
+ *
+ * @example
+ * // Generate all ice
+ * Ice.generate();
+ */
 import Alea from "alea";
 import { min } from "d3";
 import {

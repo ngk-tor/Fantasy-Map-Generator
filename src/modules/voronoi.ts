@@ -1,3 +1,17 @@
+/**
+ * @module voronoi
+ * @description Creates Voronoi diagrams for map cell generation.
+ *
+ * Uses the Delaunator library to create Voronoi cells from random points.
+ * These cells form the base grid for all map features.
+ *
+ * @depends delaunator - External library for triangulation
+ * @modifies grid - Creates the initial grid structure
+ *
+ * @example
+ * // Create Voronoi from points
+ * const voronoi = new Voronoi(delaunay, points, pointsN);
+ */
 import type Delaunator from "delaunator";
 export type Vertices = { p: Point[]; v: number[][]; c: number[][] };
 export type Cells = {

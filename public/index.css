@@ -2427,3 +2427,263 @@ svg.button {
     background: #25252a;
   }
 }
+
+/* AI Chat Styles */
+.ai-chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 300px;
+}
+
+.ai-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5em;
+  background: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-bottom: 0.5em;
+  min-height: 200px;
+}
+
+.chat-message {
+  margin-bottom: 0.75em;
+  padding: 0.5em;
+  border-radius: 4px;
+  word-wrap: break-word;
+}
+
+.chat-message-user {
+  background: #e3f2fd;
+  border-left: 3px solid #2196f3;
+}
+
+.chat-message-assistant {
+  background: #fff;
+  border-left: 3px solid #4caf50;
+}
+
+.chat-message-role {
+  display: block;
+  font-weight: bold;
+  font-size: 0.85em;
+  color: #666;
+  margin-bottom: 0.25em;
+}
+
+.chat-message-content {
+  display: block;
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
+.chat-message-content.error {
+  color: #d32f2f;
+}
+
+.chat-command-result {
+  padding: 0.4em 0.6em;
+  margin: 0.25em 0;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.chat-command-result.success {
+  background: #e8f5e9;
+  color: #2e7d32;
+  border-left: 3px solid #4caf50;
+}
+
+.chat-command-result.error {
+  background: #ffebee;
+  color: #c62828;
+  border-left: 3px solid #f44336;
+}
+
+.ai-chat-input {
+  display: flex;
+  gap: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.ai-chat-input textarea {
+  flex: 1;
+  resize: none;
+  padding: 0.5em;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.ai-chat-input textarea:focus {
+  outline: none;
+  border-color: #2196f3;
+}
+
+.ai-chat-input textarea:disabled {
+  background: #f5f5f5;
+}
+
+.ai-chat-input button {
+  padding: 0.5em 1em;
+  background: #2196f3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1.1em;
+}
+
+.ai-chat-input button:hover:not(:disabled) {
+  background: #1976d2;
+}
+
+.ai-chat-input button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.ai-chat-input button.loading::after {
+  content: "...";
+  animation: ellipsis 1s infinite;
+}
+
+@keyframes ellipsis {
+  0% { content: "."; }
+  33% { content: ".."; }
+  66% { content: "..."; }
+}
+
+.ai-chat-settings {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 0.25em 0.5em;
+  font-size: 0.9em;
+}
+
+.ai-chat-settings summary {
+  cursor: pointer;
+  color: #666;
+}
+
+.ai-chat-settings-content {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.5em 0;
+}
+
+.ai-chat-settings-content label {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.ai-chat-settings-content input {
+  padding: 0.25em;
+}
+
+.ai-chat-settings-content button {
+  padding: 0.25em 0.5em;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ai-chat-settings-content button:hover {
+  background: #eee;
+}
+
+.ai-chat-settings-content select {
+  padding: 0.25em;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.ai-chat-settings-content select:disabled {
+  background: #f5f5f5;
+  color: #999;
+}
+
+#aiChatRefreshModels {
+  padding: 0.2em 0.4em;
+  margin-left: 0.25em;
+  font-size: 0.9em;
+}
+
+/* AI Chat Dialog specific overrides */
+.ai-chat-dialog .ui-dialog-content {
+  padding: 0.5em;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .ai-chat-messages {
+    background: #2d2d30;
+    border-color: #444;
+  }
+
+  .chat-message-user {
+    background: #1e3a5f;
+    border-left-color: #64b5f6;
+  }
+
+  .chat-message-assistant {
+    background: #333;
+    border-left-color: #81c784;
+  }
+
+  .chat-message-role {
+    color: #aaa;
+  }
+
+  .chat-command-result.success {
+    background: #1b3a1b;
+    color: #81c784;
+  }
+
+  .chat-command-result.error {
+    background: #3d1f1f;
+    color: #ef9a9a;
+  }
+
+  .ai-chat-input textarea {
+    background: #333;
+    color: #eee;
+    border-color: #555;
+  }
+
+  .ai-chat-settings {
+    border-color: #555;
+  }
+
+  .ai-chat-settings summary {
+    color: #aaa;
+  }
+
+  .ai-chat-settings-content input {
+    background: #333;
+    color: #eee;
+    border-color: #555;
+  }
+
+  .ai-chat-settings-content button {
+    background: #444;
+    border-color: #555;
+    color: #eee;
+  }
+
+  .ai-chat-settings-content select {
+    background: #333;
+    color: #eee;
+    border-color: #555;
+  }
+
+  .ai-chat-settings-content select:disabled {
+    background: #2d2d30;
+    color: #777;
+  }
+}

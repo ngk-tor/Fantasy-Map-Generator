@@ -1,3 +1,30 @@
+/**
+ * @module burgs-generator
+ * @description Generates cities and settlements (burgs) on the map.
+ *
+ * Places capital cities based on cell suitability scores, then places
+ * additional towns. Handles port positioning, population calculation,
+ * and burg features (citadels, walls, temples, etc.).
+ *
+ * @depends pack.cultures - Culture assignment for naming and emblems
+ * @depends pack.cells.culture - Cell culture for burg culture
+ * @depends pack.cells.s - Suitability scores for placement
+ * @depends pack.cells.haven - Harbor potential
+ * @depends pack.features - Water features for port detection
+ * @depends Routes - For connectivity-based population
+ * @modifies pack.burgs - Creates burg entities
+ * @modifies pack.cells.burg - Assigns burg IDs to cells
+ *
+ * @example
+ * // Generate all burgs
+ * Burgs.generate();
+ *
+ * // Finalize burg details (population, type, features)
+ * Burgs.specify();
+ *
+ * // Add a new burg at coordinates
+ * const burgId = Burgs.add([x, y]);
+ */
 import { quadtree } from "d3-quadtree";
 import { byId, each, gauss, minmax, normalize, P, rn } from "../utils";
 

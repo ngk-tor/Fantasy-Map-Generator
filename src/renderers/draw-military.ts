@@ -1,3 +1,24 @@
+/**
+ * @module draw-military
+ * @description Renders military units and regiments on the map.
+ *
+ * Creates SVG elements for military regiments with state-colored
+ * backgrounds and unit icons. Supports animation for unit movement.
+ *
+ * @depends pack.states - State colors for regiment backgrounds
+ * @depends pack.states[].military - Regiment data per state
+ * @modifies armies - SVG group for military units
+ *
+ * @example
+ * // Render all military units
+ * drawMilitary();
+ *
+ * // Render regiments for a state
+ * drawRegiments(regiments, stateId);
+ *
+ * // Move a regiment with animation
+ * moveRegiment(regiment, newX, newY);
+ */
 import { color, easeSinInOut, transition } from "d3";
 import { rn } from "../utils";
 

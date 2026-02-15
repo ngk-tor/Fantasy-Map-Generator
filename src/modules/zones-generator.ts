@@ -1,3 +1,24 @@
+/**
+ * @module zones-generator
+ * @description Generates special zones representing events and conditions.
+ *
+ * Creates various zone types: invasions, rebellions, diseases, disasters,
+ * crusades, and natural phenomena. Zones are placed based on geographic
+ * and political context.
+ *
+ * @depends pack.states - State boundaries for political zones
+ * @depends pack.religions - Religion data for crusades/proselytism
+ * @depends pack.cells.h - Height for geographic zones
+ * @depends pack.cells.biome - Biome for natural disaster zones
+ * @modifies pack.zones - Creates zone entities
+ *
+ * @example
+ * // Generate zones with default quantity
+ * Zones.generate();
+ *
+ * // Generate more zones (2x multiplier)
+ * Zones.generate(2);
+ */
 import { max, mean } from "d3";
 import { gauss, getAdjective, P, ra, rand, rw } from "../utils";
 

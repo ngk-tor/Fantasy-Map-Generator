@@ -1,3 +1,32 @@
+/**
+ * @module features
+ * @description Identifies and marks geographic features (oceans, lakes, islands).
+ *
+ * This module runs after heightmap generation to detect distinct geographic
+ * features based on height values. It calculates distance fields for terrain
+ * classification and identifies harbors.
+ *
+ * @depends grid.cells.h - Height values from heightmap generation
+ * @depends grid.cells.c - Cell adjacency for flood fill
+ * @modifies grid.cells.t - Distance field (terrain type)
+ * @modifies grid.cells.f - Feature ID for each cell
+ * @modifies grid.features - Array of grid-level features
+ * @modifies pack.cells.t - Packed distance field
+ * @modifies pack.cells.f - Packed feature IDs
+ * @modifies pack.cells.haven - Harbor haven cells
+ * @modifies pack.cells.harbor - Harbor cell counts
+ * @modifies pack.features - Array of packed features
+ *
+ * @example
+ * // Mark features on grid
+ * Features.markupGrid();
+ *
+ * // Mark features on packed graph
+ * Features.markupPack();
+ *
+ * // Define feature groups (ocean, sea, lake types, etc.)
+ * Features.defineGroups();
+ */
 import Alea from "alea";
 import { polygonArea } from "d3";
 import {

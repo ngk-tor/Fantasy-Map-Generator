@@ -1,3 +1,27 @@
+/**
+ * @module lakes
+ * @description Handles lake-specific operations and climate calculations.
+ *
+ * Calculates lake heights, evaporation, temperature, and names.
+ * Integrates with river generation for lake outlets and inlets.
+ *
+ * @depends pack.features - Lake features to process
+ * @depends pack.cells.h - Height for lake level calculation
+ * @depends pack.cells.culture - Culture for lake naming
+ * @depends grid.cells.temp - Temperature for evaporation
+ * @depends grid.cells.prec - Precipitation for water balance
+ * @modifies pack.features[].height - Lake surface height
+ * @modifies pack.features[].name - Lake names
+ * @modifies pack.features[].evaporation - Evaporation rate
+ * @modifies pack.features[].flux - Water flux
+ *
+ * @example
+ * // Get lake height
+ * const height = Lakes.getHeight(lakeFeature);
+ *
+ * // Define names for all lakes
+ * Lakes.defineNames();
+ */
 import { mean, min } from "d3";
 import { byId, rn } from "../utils";
 import type { PackedGraphFeature } from "./features";

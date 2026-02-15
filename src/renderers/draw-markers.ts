@@ -1,3 +1,20 @@
+/**
+ * @module draw-markers
+ * @description Renders custom map markers (points of interest).
+ *
+ * Creates SVG elements for map markers with various pin styles
+ * and icons. Supports positioning offsets and custom sizing.
+ *
+ * @depends pack.markers - Marker data to render
+ * @modifies markers - SVG group for markers
+ *
+ * @example
+ * // Render all markers
+ * drawMarkers();
+ *
+ * // Get SVG for a single marker
+ * const svg = drawMarker(marker, rescale);
+ */
 import { rn } from "../utils";
 
 interface Marker {

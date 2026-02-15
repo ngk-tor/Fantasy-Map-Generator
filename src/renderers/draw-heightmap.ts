@@ -1,3 +1,19 @@
+/**
+ * @module draw-heightmap
+ * @description Renders terrain elevation as colored height bands.
+ *
+ * Creates SVG paths for height contours using a configurable color scheme.
+ * Separates ocean and land height bands for distinct styling.
+ *
+ * @depends grid.cells.h - Height values for contours
+ * @depends grid.vertices - Vertex data for path generation
+ * @modifies terrs#oceanHeights - Ocean depth contours
+ * @modifies terrs#landHeights - Land elevation contours
+ *
+ * @example
+ * // Render heightmap
+ * drawHeightmap();
+ */
 import type { CurveFactory } from "d3";
 import * as d3 from "d3";
 import { color, line, range } from "d3";

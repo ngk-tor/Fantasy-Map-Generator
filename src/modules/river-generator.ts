@@ -1,3 +1,28 @@
+/**
+ * @module river-generator
+ * @description Generates river systems based on water flow simulation.
+ *
+ * Simulates precipitation draining from high elevations to low,
+ * forming rivers where flux exceeds thresholds. Handles lake outlets,
+ * river confluences, and erosion (optional).
+ *
+ * @depends pack.cells.h - Height for downhill flow direction
+ * @depends pack.features - Lake features for outlet handling
+ * @depends grid.cells.prec - Precipitation data
+ * @modifies pack.rivers - Creates river entities
+ * @modifies pack.cells.r - River ID for each cell
+ * @modifies pack.cells.fl - Water flux values
+ * @modifies pack.cells.conf - Confluence markers
+ * @modifies pack.features[].inlets - Lake inlet rivers
+ * @modifies pack.features[].outlet - Lake outlet river
+ *
+ * @example
+ * // Generate rivers with erosion
+ * Rivers.generate(true);
+ *
+ * // Generate rivers without erosion
+ * Rivers.generate(false);
+ */
 import Alea from "alea";
 import { curveBasis, curveCatmullRom, line, mean, min, sum } from "d3";
 import { each, rn, round, rw } from "../utils";

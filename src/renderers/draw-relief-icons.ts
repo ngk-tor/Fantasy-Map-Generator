@@ -1,3 +1,21 @@
+/**
+ * @module draw-relief-icons
+ * @description Renders terrain relief icons (mountains, forests, etc.).
+ *
+ * Places relief icons based on biome type and cell height.
+ * Density and size are configurable. Icons are distributed
+ * within cell polygons using rejection sampling.
+ *
+ * @depends pack.cells.biome - Biome for icon type selection
+ * @depends pack.cells.h - Height for mountain placement
+ * @depends grid.cells.temp - Temperature for snow-capped peaks
+ * @depends biomesData - Icon definitions per biome
+ * @modifies terrain - SVG group for relief icons
+ *
+ * @example
+ * // Render all relief icons
+ * drawReliefIcons();
+ */
 import { extent, polygonContains } from "d3";
 import { minmax, rand, rn } from "../utils";
 
