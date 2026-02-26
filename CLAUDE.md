@@ -10,35 +10,39 @@ Azgaar's Fantasy Map Generator is a web application for creating procedurally ge
 **Wiki**: https://github.com/Azgaar/Fantasy-Map-Generator/wiki
 **Data model**: https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Data-model
 
-## Architecture Documentation
-
-Detailed architecture documentation is available in `/docs/architecture/`:
-
-- **[OVERVIEW.md](docs/architecture/OVERVIEW.md)** - System architecture and module organization
-- **[GENERATION_PIPELINE.md](docs/architecture/GENERATION_PIPELINE.md)** - Map generation stages and dependencies
-- **[GLOBALS.md](docs/architecture/GLOBALS.md)** - Global variables reference
+Detailed architecture docs are in `/docs/architecture/` (OVERVIEW.md, GENERATION_PIPELINE.md, GLOBALS.md).
 
 ## Commands
 
 ```bash
 npm install          # Install dependencies (requires Node.js >= 24.0.0)
-npm run dev          # Start Vite dev server at http://localhost:5173
-npm run build        # TypeScript compilation + Vite production build to /dist
+npm run dev          # Start Vite dev server at http://localhost:5173 (HMR enabled)
+npm run build        # tsc + Vite production build to /dist
 npm run preview      # Preview production build locally
-npm run test         # Run unit tests with Vitest
-npm run test:browser # Run browser-based tests
-npm run test:e2e     # Run Playwright end-to-end tests
-npm run lint         # Lint and auto-fix with Biome
-npm run format       # Format code with Biome
+npm run test         # Run unit tests with Vitest (watch mode)
+npm run test:browser # Run browser-based tests (Playwright provider)
+npm run test:e2e     # Run Playwright E2E tests (Chromium only)
+npm run lint         # Lint and auto-fix with Biome (src/ only)
+npm run format       # Format code with Biome (src/ only)
+```
+
+### Running Single Tests
+
+```bash
+# Unit tests (Vitest)
+npx vitest run src/utils/graph.test.ts          # single file, run once
+npx vitest src/modules/ai-chat                  # pattern match, watch mode
+
+# E2E tests (Playwright)
+npx playwright test tests/e2e/layers.spec.ts    # single spec file
+npx playwright test --grep "test name"          # by test name
 ```
 
 ## Architecture
 
 ### Hybrid JavaScript/TypeScript Codebase
 
-The project is gradually migrating from vanilla JavaScript to TypeScript. Core application logic remains in JavaScript (`public/`), while utilities, modules, and renderers are being migrated to TypeScript (`src/`).
-
-### Source Structure
+Gradually migrating from vanilla JS to TypeScript. Core application logic remains in `public/` (JS), while modules and renderers are being migrated to `src/` (TS).
 
 **`src/` - TypeScript source (Vite build input)**
 - `src/modules/` - Generation modules: heightmap, rivers, states, cultures, religions, burgs, provinces, zones, routes
@@ -52,12 +56,41 @@ The project is gradually migrating from vanilla JavaScript to TypeScript. Core a
 - `public/versioning.js` - Version management (manual updates required)
 - `public/modules/ui/` - 48+ UI editor modules (states, cultures, religions, burgs, etc.)
 - `public/modules/dynamic/` - Lazy-loaded modules (export, installation, editors)
+- `public/modules/renderers/` - Legacy drawing and rendering logic
 - `public/modules/io/` - File I/O (load, save, export, cloud)
 - `public/libs/` - Third-party libraries (D3, TinyMCE, Three.js)
+- `public/styles/` - Visual style presets (JSON)
+- `public/config/` - Heightmap templates and configurations
+- `public/charges/` - Heraldic symbols and coat of arms elements
+
+### The public/src Module Boundary
+
+`public/` JS and `src/` TS communicate via **globals on `window`**:
+
+- **TS consuming JS globals**: TS files use `declare global { var pack: PackedGraph; ... }` to type-check globals defined in `public/` JS
+- **JS consuming TS exports**: TS modules register on `window` (e.g., `window.AiChat = AiChat`), then `public/` JS accesses them as globals
+
+Loading order in `src/index.html`: jQuery/jQuery UI load synchronously first, then ES module `<script type="module">` tags import TS modules, then `<script defer>` loads remaining JS files.
+
+### Build System
+
+- **Vite root is `src/`** — `src/index.html` is the entry point
+- **`public/` is Vite's publicDir** — files are copied verbatim to `dist/`, not bundled
+- **TypeScript is type-check only** (`noEmit: true`) — Vite handles compilation/bundling
+- **Base path**: `/Fantasy-Map-Generator/` for GitHub Pages, `/` on Netlify
+- **Known issue**: `tsc` may report pre-existing type errors even though `vite build` succeeds. The `npm run build` command runs `tsc && vite build`, so TS errors will block the build.
+
+### Linting/Formatting
+
+Biome **only covers `src/**/*.ts`** — it does not lint or format `public/` JavaScript files. Key style rules:
+- Double quotes for strings, spaces (not tabs)
+- `any` types and non-null assertions (`!`) are permitted (migration in progress)
+- `parseInt()` must include radix; use `Number.isNaN()` instead of `isNaN()`
+- Imports are auto-sorted
 
 ### Generation Pipeline
 
-The map generation follows a strict order. Each stage depends on previous stages:
+Map generation follows a strict order where each stage depends on previous stages:
 
 ```
 Grid → Heightmap → Features → Biomes → Rivers → Cultures → Burgs → States → Provinces → Religions → Routes → Zones
@@ -73,7 +106,7 @@ Grid → Heightmap → Features → Biomes → Rivers → Cultures → Burgs →
 | `burgs-generator` | cultures | `pack.burgs`, `pack.cells.burg` |
 | `states-generator` | burgs, cultures | `pack.states`, `pack.cells.state` |
 
-See [GENERATION_PIPELINE.md](docs/architecture/GENERATION_PIPELINE.md) for full details.
+Generation should complete in ~1 second for standard configurations. Timing logs appear in browser console (e.g., "TOTAL: ~0.76s").
 
 ### Core Data Model
 
@@ -92,8 +125,6 @@ The `PackedGraph` type (`src/types/PackedGraph.ts`) is the central data structur
 | `options` | `MapOptions` | User settings and configuration |
 | `seed` | `string` | Random seed for reproducibility |
 | `graphWidth`/`graphHeight` | `number` | Map dimensions in pixels |
-
-See [GLOBALS.md](docs/architecture/GLOBALS.md) for complete reference.
 
 ### Key Dependencies
 
@@ -119,11 +150,7 @@ pack.states.filter(s => s.i).forEach(state => process(state));
 for (let i = 1; i < pack.states.length; i++) { ... }
 ```
 
-Reserved index 0 entities:
-- `pack.states[0]` = "Neutrals" (unclaimed territory)
-- `pack.cultures[0]` = "Wildlands" (no culture)
-- `pack.burgs[0]` = Placeholder (no burg)
-- `pack.religions[0]` = Placeholder (no religion)
+Reserved index 0 entities: `pack.states[0]` = "Neutrals", `pack.cultures[0]` = "Wildlands", `pack.burgs[0]` = Placeholder, `pack.religions[0]` = Placeholder.
 
 ### Height Threshold
 
@@ -182,12 +209,13 @@ When updating version:
 
 ## Testing
 
-- **Unit tests**: `src/utils/*.test.ts` - Run with `npm run test`
+- **Unit tests**: `src/**/*.test.ts` - Run with `npm run test`
 - **Browser tests**: Uses Playwright provider - Run with `npm run test:browser`
 - **E2E tests**: `tests/e2e/*.spec.ts` - Run with `npm run test:e2e`
   - `layers.spec.ts` - Layer rendering with 30+ snapshot tests
   - `burgs.spec.ts` - City/settlement functionality
   - `states.spec.ts` - Political entity systems
+  - E2E uses Chromium only, fixed 1280x720 viewport for consistent snapshots
 
 ### Test Utilities
 
