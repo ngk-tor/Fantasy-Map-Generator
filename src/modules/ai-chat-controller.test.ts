@@ -6,7 +6,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Use vi.hoisted to set up storage mocks BEFORE any module imports
-const { mockLocalStorage, mockSessionStorage, localStorageMock, sessionStorageMock } = vi.hoisted(() => {
+const {
+  mockLocalStorage,
+  mockSessionStorage,
+  localStorageMock,
+  sessionStorageMock,
+} = vi.hoisted(() => {
   const mockLocalStorage: Record<string, string> = {};
   const mockSessionStorage: Record<string, string> = {};
 
@@ -45,7 +50,12 @@ const { mockLocalStorage, mockSessionStorage, localStorageMock, sessionStorageMo
   (globalThis as any).sessionStorage = sessionStorageMock;
   (globalThis as any).chatWithAI = () => Promise.resolve({ toolCalls: [] }); // Use generic chatWithAI
 
-  return { mockLocalStorage, mockSessionStorage, localStorageMock, sessionStorageMock };
+  return {
+    mockLocalStorage,
+    mockSessionStorage,
+    localStorageMock,
+    sessionStorageMock,
+  };
 });
 
 import {
@@ -120,8 +130,12 @@ describe("ai-chat-controller", () => {
 
   describe("sendMessage", () => {
     it("should call chatWithAI with correct config", async () => {
-      controller.setConfig({ provider: "openai", apiKey: "sk-test", modelName: "gpt-4" });
-      
+      controller.setConfig({
+        provider: "openai",
+        apiKey: "sk-test",
+        modelName: "gpt-4",
+      });
+
       await controller.sendMessage("Hello", {
         onContent: () => {},
         onError: () => {},
@@ -133,7 +147,7 @@ describe("ai-chat-controller", () => {
           provider: "openai",
           apiKey: "sk-test",
           modelName: "gpt-4",
-        })
+        }),
       );
     });
 
@@ -147,7 +161,7 @@ describe("ai-chat-controller", () => {
 
       const callArgs = (globalThis.chatWithAI as any).mock.calls[0][0];
       const toolNames = callArgs.tools.map((t: any) => t.function.name);
-      
+
       expect(toolNames).toContain("configureAndGenerate");
       expect(toolNames).not.toContain("renameBurg"); // Should filter out modification tools
     });
@@ -158,17 +172,19 @@ describe("ai-chat-controller", () => {
       const onCommandExecuted = vi.fn();
 
       // Mock chatWithAI to return a malformed tool call first
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { 
-            name: "renameBurg", 
-            arguments: JSON.stringify({ burgId: 1, name: "NewName" }) // Close match "name" instead of "newName"
-          }
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: {
+              name: "renameBurg",
+              arguments: JSON.stringify({ burgId: 1, name: "NewName" }), // Close match "name" instead of "newName"
+            },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Rename burg", {
         onContent: () => {},
@@ -179,7 +195,7 @@ describe("ai-chat-controller", () => {
 
       // Should have executed successfully despite wrong param name
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
   });
@@ -188,10 +204,14 @@ describe("ai-chat-controller", () => {
     it("should parse markdown code blocks", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Here is the command:\n```json\n{\"commands\": [{\"name\": \"listStates\", \"params\": {}}]}\n```");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent(
+            'Here is the command:\n```json\n{"commands": [{"name": "listStates", "params": {}}]}\n```',
+          );
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -206,10 +226,14 @@ describe("ai-chat-controller", () => {
     it("should parse single loose JSON object", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Some text\n{\"name\": \"listStates\", \"params\": {}}\nMore text");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent(
+            'Some text\n{"name": "listStates", "params": {}}\nMore text',
+          );
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List", {
         onContent: () => {},
@@ -226,14 +250,16 @@ describe("ai-chat-controller", () => {
     it("should execute tool call via onToolCall and fire onCommandExecuted", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "listStates", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -243,26 +269,32 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
 
     it("should handle multiple tool calls in one response", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: "{}" },
-        });
-        await onToolCall({
-          id: "call_2",
-          type: "function",
-          function: { name: "getMapStats", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      let callCount = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          callCount++;
+          if (callCount === 1) {
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: { name: "listStates", arguments: "{}" },
+            });
+            await onToolCall({
+              id: "call_2",
+              type: "function",
+              function: { name: "getMapStats", arguments: "{}" },
+            });
+          }
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Show states and stats", {
         onContent: () => {},
@@ -275,15 +307,17 @@ describe("ai-chat-controller", () => {
     });
 
     it("should handle tool call with invalid JSON arguments", async () => {
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        const result = await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: "not json" },
-        });
-        expect(result).toContain("error");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          const result = await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "listStates", arguments: "not json" },
+          });
+          expect(result).toContain("error");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Do something", {
         onContent: () => {},
@@ -295,14 +329,16 @@ describe("ai-chat-controller", () => {
     it("should handle tool call with object arguments (not string)", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: {} },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "listStates", arguments: {} },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -312,12 +348,16 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
 
     it("should pass provider config correctly to chatWithAI", async () => {
-      controller.setConfig({ provider: "anthropic", apiKey: "sk-ant-test", modelName: "claude-3-sonnet" });
+      controller.setConfig({
+        provider: "anthropic",
+        apiKey: "sk-ant-test",
+        modelName: "claude-3-sonnet",
+      });
 
       await controller.sendMessage("Hello", {
         onContent: () => {},
@@ -330,7 +370,7 @@ describe("ai-chat-controller", () => {
           provider: "anthropic",
           apiKey: "sk-ant-test",
           modelName: "claude-3-sonnet",
-        })
+        }),
       );
     });
 
@@ -347,10 +387,12 @@ describe("ai-chat-controller", () => {
     });
 
     it("should accumulate conversation history across messages", async () => {
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Response 1");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent("Response 1");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("First message", {
         onContent: () => {},
@@ -358,10 +400,12 @@ describe("ai-chat-controller", () => {
         onDone: () => {},
       });
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Response 2");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent("Response 2");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Second message", {
         onContent: () => {},
@@ -370,7 +414,7 @@ describe("ai-chat-controller", () => {
       });
 
       const messages = controller.getMessages();
-      const userMessages = messages.filter(m => m.role === "user");
+      const userMessages = messages.filter((m) => m.role === "user");
       expect(userMessages.length).toBe(2);
       expect(userMessages[0].content).toBe("First message");
       expect(userMessages[1].content).toBe("Second message");
@@ -411,7 +455,9 @@ describe("ai-chat-controller", () => {
         onDone: () => {},
       });
 
-      expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: "API Error" }));
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({ message: "API Error" }),
+      );
     });
 
     it("should pass all tools when intent is general", async () => {
@@ -426,10 +472,12 @@ describe("ai-chat-controller", () => {
     });
 
     it("should add assistant response to history", async () => {
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Hello from AI!");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent("Hello from AI!");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Hi", {
         onContent: () => {},
@@ -438,7 +486,7 @@ describe("ai-chat-controller", () => {
       });
 
       const messages = controller.getMessages();
-      const assistantMessages = messages.filter(m => m.role === "assistant");
+      const assistantMessages = messages.filter((m) => m.role === "assistant");
       expect(assistantMessages.length).toBe(1);
       expect(assistantMessages[0].content).toBe("Hello from AI!");
     });
@@ -449,10 +497,12 @@ describe("ai-chat-controller", () => {
       const onError = vi.fn();
 
       // Mock chatWithAI to never resolve
-      (globalThis.chatWithAI as any).mockImplementation(() => new Promise(() => {}));
+      (globalThis.chatWithAI as any).mockImplementation(
+        () => new Promise(() => {}),
+      );
 
       // Start first message (will not resolve)
-      const firstPromise = controller.sendMessage("First", {
+      const _firstPromise = controller.sendMessage("First", {
         onContent: () => {},
         onError: () => {},
         onDone: () => {},
@@ -466,7 +516,7 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onError).toHaveBeenCalledWith(
-        expect.objectContaining({ message: "Already processing a message" })
+        expect.objectContaining({ message: "Already processing a message" }),
       );
 
       // Clean up by cancelling
@@ -514,9 +564,11 @@ describe("ai-chat-controller", () => {
 
     it("should cancel in-flight request via cancel()", async () => {
       // Mock chatWithAI to hang until abort
-      (globalThis.chatWithAI as any).mockImplementation(() => new Promise(() => {}));
+      (globalThis.chatWithAI as any).mockImplementation(
+        () => new Promise(() => {}),
+      );
 
-      const promise = controller.sendMessage("Hello", {
+      const _promise = controller.sendMessage("Hello", {
         onContent: () => {},
         onError: () => {},
         onDone: () => {},
@@ -537,14 +589,16 @@ describe("ai-chat-controller", () => {
     it("should trigger onConfirmationNeeded for commands requiring confirmation", async () => {
       const onConfirmationNeeded = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "newMap", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "newMap", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Generate new map", {
         onContent: () => {},
@@ -556,7 +610,7 @@ describe("ai-chat-controller", () => {
 
       expect(onConfirmationNeeded).toHaveBeenCalledWith(
         expect.objectContaining({ name: "newMap" }),
-        expect.any(String)
+        expect.any(String),
       );
     });
 
@@ -564,14 +618,16 @@ describe("ai-chat-controller", () => {
       const onCommandExecuted = vi.fn();
       const onConfirmationNeeded = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "newMap", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "newMap", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Generate new map", {
         onContent: () => {},
@@ -585,7 +641,10 @@ describe("ai-chat-controller", () => {
     });
 
     it("should execute confirmed command via executeConfirmedCommand", async () => {
-      const result = await controller.executeConfirmedCommand({ name: "listStates", params: {} });
+      const result = await controller.executeConfirmedCommand({
+        name: "listStates",
+        params: {},
+      });
       expect(result.success).toBe(true);
     });
 
@@ -595,14 +654,16 @@ describe("ai-chat-controller", () => {
       // Mock regenerateMap to prevent actual execution
       (globalThis as any).regenerateMap = vi.fn().mockResolvedValue(undefined);
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "newMap", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "newMap", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Generate new map", {
         onContent: () => {},
@@ -618,14 +679,16 @@ describe("ai-chat-controller", () => {
     it("should return confirmation_required status in tool call response", async () => {
       let toolCallResult = "";
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        toolCallResult = await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "newMap", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          toolCallResult = await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "newMap", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Generate new map", {
         onContent: () => {},
@@ -642,14 +705,16 @@ describe("ai-chat-controller", () => {
     it("should match case-insensitive command names", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "LISTSTATES", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "LISTSTATES", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -659,21 +724,23 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
 
     it("should match by substring", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "call_listStates_fn", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "call_listStates_fn", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -683,21 +750,23 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
 
     it("should return error for unknown command", async () => {
       let toolCallResult = "";
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        toolCallResult = await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "totallyFakeCommand", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          toolCallResult = await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "totallyFakeCommand", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Do something", {
         onContent: () => {},
@@ -711,14 +780,16 @@ describe("ai-chat-controller", () => {
     it("should prefer exact match", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: { name: "listStates", arguments: "{}" },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -728,7 +799,7 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
   });
@@ -737,17 +808,19 @@ describe("ai-chat-controller", () => {
     it("should fix case-incorrect parameter keys", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: {
-            name: "renameBurg",
-            arguments: JSON.stringify({ BurgId: 1, NewName: "TestCity" }),
-          },
-        });
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          await onToolCall({
+            id: "call_1",
+            type: "function",
+            function: {
+              name: "renameBurg",
+              arguments: JSON.stringify({ BurgId: 1, NewName: "TestCity" }),
+            },
+          });
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Rename burg", {
         onContent: () => {},
@@ -757,24 +830,30 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
 
     it("should fix partial-match parameter keys", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: {
-            name: "renameBurg",
-            arguments: JSON.stringify({ id: 1, newName: "TestCity" }),
-          },
-        });
-        return { toolCalls: [] };
-      });
+      let callCount = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          callCount++;
+          if (callCount === 1) {
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: {
+                name: "renameBurg",
+                arguments: JSON.stringify({ id: 1, newName: "TestCity" }),
+              },
+            });
+          }
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Rename burg", {
         onContent: () => {},
@@ -784,21 +863,27 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true })
+        expect.objectContaining({ success: true }),
       );
     });
 
     it("should not retry if params are already correct", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: "{}" },
-        });
-        return { toolCalls: [] };
-      });
+      let callCount = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          callCount++;
+          if (callCount === 1) {
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: { name: "listStates", arguments: "{}" },
+            });
+          }
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -814,17 +899,23 @@ describe("ai-chat-controller", () => {
       const onCommandExecuted = vi.fn();
 
       // Use renameState with a non-existent stateId - this produces "not found" error, not "required"
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: {
-            name: "renameState",
-            arguments: JSON.stringify({ stateId: 999, newName: "Test" }),
-          },
-        });
-        return { toolCalls: [] };
-      });
+      let callCount = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          callCount++;
+          if (callCount === 1) {
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: {
+                name: "renameState",
+                arguments: JSON.stringify({ stateId: 999, newName: "Test" }),
+              },
+            });
+          }
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Rename state", {
         onContent: () => {},
@@ -836,7 +927,7 @@ describe("ai-chat-controller", () => {
       // Should be called once with failure, no retry
       expect(onCommandExecuted).toHaveBeenCalledTimes(1);
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: false })
+        expect.objectContaining({ success: false }),
       );
     });
 
@@ -844,17 +935,23 @@ describe("ai-chat-controller", () => {
       const onCommandExecuted = vi.fn();
 
       // Use completely wrong param names that can't be fuzzy-matched meaningfully
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall }: any) => {
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: {
-            name: "renameBurg",
-            arguments: JSON.stringify({ zzz: 1, xxx: "TestCity" }),
-          },
-        });
-        return { toolCalls: [] };
-      });
+      let callCount = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall }: any) => {
+          callCount++;
+          if (callCount === 1) {
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: {
+                name: "renameBurg",
+                arguments: JSON.stringify({ zzz: 1, xxx: "TestCity" }),
+              },
+            });
+          }
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Rename burg", {
         onContent: () => {},
@@ -864,7 +961,7 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalledWith(
-        expect.objectContaining({ success: false })
+        expect.objectContaining({ success: false }),
       );
     });
   });
@@ -873,10 +970,14 @@ describe("ai-chat-controller", () => {
     it("should parse array format", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Here:\n```json\n[{\"name\": \"listStates\", \"params\": {}}]\n```");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent(
+            'Here:\n```json\n[{"name": "listStates", "params": {}}]\n```',
+          );
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -891,10 +992,14 @@ describe("ai-chat-controller", () => {
     it("should parse {commands: [...]} wrapper", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Result: {\"commands\": [{\"name\": \"listStates\", \"params\": {}}]}");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent(
+            'Result: {"commands": [{"name": "listStates", "params": {}}]}',
+          );
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -909,10 +1014,12 @@ describe("ai-chat-controller", () => {
     it("should handle trailing commas in JSON", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("```json\n{\"name\": \"listStates\", \"params\": {},}\n```");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent('```json\n{"name": "listStates", "params": {},}\n```');
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -927,10 +1034,12 @@ describe("ai-chat-controller", () => {
     it("should handle single quotes in JSON", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("```json\n{'name': 'listStates', 'params': {}}\n```");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent("```json\n{'name': 'listStates', 'params': {}}\n```");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -945,18 +1054,35 @@ describe("ai-chat-controller", () => {
     it("should skip fallback if native tool calls were used", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onToolCall, onContent }: any) => {
-        // Native tool call
-        await onToolCall({
-          id: "call_1",
-          type: "function",
-          function: { name: "listStates", arguments: "{}" },
-        });
-        // Also emit JSON content
-        onContent("```json\n{\"name\": \"getMapStats\", \"params\": {}}\n```");
-        // Return non-empty toolCalls to indicate native tool calls were used
-        return { toolCalls: [{ id: "call_1", type: "function", function: { name: "listStates", arguments: "{}" } }] };
-      });
+      let callCount = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onToolCall, onContent }: any) => {
+          callCount++;
+          if (callCount === 1) {
+            // Native tool call
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: { name: "listStates", arguments: "{}" },
+            });
+            // Also emit JSON content
+            onContent('```json\n{"name": "getMapStats", "params": {}}\n```');
+          }
+          // Return non-empty toolCalls to indicate native tool calls were used
+          return {
+            toolCalls:
+              callCount === 1
+                ? [
+                    {
+                      id: "call_1",
+                      type: "function",
+                      function: { name: "listStates", arguments: "{}" },
+                    },
+                  ]
+                : [],
+          };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -972,10 +1098,12 @@ describe("ai-chat-controller", () => {
     it("should skip unrecognized command names in fallback", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("{\"name\": \"fakeCommand\", \"params\": {}}");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent('{"name": "fakeCommand", "params": {}}');
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Do something", {
         onContent: () => {},
@@ -990,10 +1118,14 @@ describe("ai-chat-controller", () => {
     it("should parse multiple commands from code block", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("```json\n[{\"name\": \"listStates\", \"params\": {}}, {\"name\": \"getMapStats\", \"params\": {}}]\n```");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent(
+            '```json\n[{"name": "listStates", "params": {}}, {"name": "getMapStats", "params": {}}]\n```',
+          );
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Show everything", {
         onContent: () => {},
@@ -1008,10 +1140,12 @@ describe("ai-chat-controller", () => {
     it("should handle code block without json language tag", async () => {
       const onCommandExecuted = vi.fn();
 
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("```\n{\"name\": \"listStates\", \"params\": {}}\n```");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent('```\n{"name": "listStates", "params": {}}\n```');
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("List states", {
         onContent: () => {},
@@ -1028,10 +1162,12 @@ describe("ai-chat-controller", () => {
     it("should truncate history at 50 messages", async () => {
       // Send many messages to exceed MAX_HISTORY (50)
       for (let i = 0; i < 30; i++) {
-        (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-          onContent(`Response ${i}`);
-          return { toolCalls: [] };
-        });
+        (globalThis.chatWithAI as any).mockImplementation(
+          async ({ onContent }: any) => {
+            onContent(`Response ${i}`);
+            return { toolCalls: [] };
+          },
+        );
 
         await controller.sendMessage(`Message ${i}`, {
           onContent: () => {},
@@ -1045,10 +1181,12 @@ describe("ai-chat-controller", () => {
     });
 
     it("should persist history to sessionStorage", async () => {
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Hi there");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent("Hi there");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Hello", {
         onContent: () => {},
@@ -1065,9 +1203,16 @@ describe("ai-chat-controller", () => {
     it("should load history from sessionStorage", () => {
       const history = [
         { role: "user", content: "Previous message", timestamp: Date.now() },
-        { role: "assistant", content: "Previous response", timestamp: Date.now() },
+        {
+          role: "assistant",
+          content: "Previous response",
+          timestamp: Date.now(),
+        },
       ];
-      sessionStorageMock.setItem("fmg-ai-chat-history", JSON.stringify(history));
+      sessionStorageMock.setItem(
+        "fmg-ai-chat-history",
+        JSON.stringify(history),
+      );
 
       const newController = new ChatController();
       const messages = newController.getMessages();
@@ -1083,10 +1228,12 @@ describe("ai-chat-controller", () => {
     });
 
     it("should clear history via clearHistory()", async () => {
-      (globalThis.chatWithAI as any).mockImplementation(async ({ onContent }: any) => {
-        onContent("Response");
-        return { toolCalls: [] };
-      });
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent("Response");
+          return { toolCalls: [] };
+        },
+      );
 
       await controller.sendMessage("Hello", {
         onContent: () => {},
@@ -1105,7 +1252,9 @@ describe("ai-chat-controller", () => {
       controller.addSystemMessage("System notification");
 
       const messages = controller.getMessages();
-      const systemMsg = messages.find(m => m.content === "System notification");
+      const systemMsg = messages.find(
+        (m) => m.content === "System notification",
+      );
       expect(systemMsg).toBeTruthy();
       expect(systemMsg!.role).toBe("assistant");
     });

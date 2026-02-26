@@ -36,7 +36,7 @@ declare global {
   var BurgsAndStates: {
     drawStateLabels: () => void;
   };
-  
+
   // Generation globals
   var templateInput: HTMLInputElement;
   var statesNumber: HTMLInputElement;
@@ -140,7 +140,22 @@ registerCommand({
     template: {
       type: "string",
       description: "Heightmap template (terrain shape)",
-      enum: ["volcano", "highIsland", "lowIsland", "continents", "archipelago", "atoll", "mediterranean", "peninsula", "pangea", "isthmus", "shattered", "taklamakan", "oldWorld", "fractious"],
+      enum: [
+        "volcano",
+        "highIsland",
+        "lowIsland",
+        "continents",
+        "archipelago",
+        "atoll",
+        "mediterranean",
+        "peninsula",
+        "pangea",
+        "isthmus",
+        "shattered",
+        "taklamakan",
+        "oldWorld",
+        "fractious",
+      ],
     },
     statesNumber: {
       type: "number",
@@ -149,7 +164,16 @@ registerCommand({
     culturesSet: {
       type: "string",
       description: "Culture style set",
-      enum: ["world", "european", "oriental", "english", "antique", "highFantasy", "darkFantasy", "random"],
+      enum: [
+        "world",
+        "european",
+        "oriental",
+        "english",
+        "antique",
+        "highFantasy",
+        "darkFantasy",
+        "random",
+      ],
     },
     culturesInput: {
       type: "number",
@@ -186,7 +210,9 @@ registerCommand({
     if (params.template) {
       // Find template key by name or use directly
       const template = params.template as string;
-      const input = document.getElementById("templateInput") as HTMLInputElement;
+      const input = document.getElementById(
+        "templateInput",
+      ) as HTMLInputElement;
       if (input) applyOption(input, template);
     }
 
@@ -210,29 +236,42 @@ registerCommand({
 
     if (params.culturesInput) {
       const num = Math.min(30, Math.max(5, params.culturesInput as number));
-      const input = document.getElementById("culturesInput") as HTMLInputElement;
+      const input = document.getElementById(
+        "culturesInput",
+      ) as HTMLInputElement;
       if (input) input.value = String(num);
     }
 
     if (params.religionsNumber) {
       const num = Math.min(10, Math.max(2, params.religionsNumber as number));
-      const input = document.getElementById("religionsNumber") as HTMLInputElement;
+      const input = document.getElementById(
+        "religionsNumber",
+      ) as HTMLInputElement;
       if (input) input.value = String(num);
     }
 
     // Climate options
     if (params.temperatureEquator !== undefined) {
-      const temp = Math.min(35, Math.max(20, params.temperatureEquator as number));
+      const temp = Math.min(
+        35,
+        Math.max(20, params.temperatureEquator as number),
+      );
       options.temperatureEquator = temp;
     }
 
     if (params.temperatureNorthPole !== undefined) {
-      const temp = Math.min(10, Math.max(-40, params.temperatureNorthPole as number));
+      const temp = Math.min(
+        10,
+        Math.max(-40, params.temperatureNorthPole as number),
+      );
       options.temperatureNorthPole = temp;
     }
 
     if (params.temperatureSouthPole !== undefined) {
-      const temp = Math.min(10, Math.max(-40, params.temperatureSouthPole as number));
+      const temp = Math.min(
+        10,
+        Math.max(-40, params.temperatureSouthPole as number),
+      );
       options.temperatureSouthPole = temp;
     }
 
@@ -242,14 +281,11 @@ registerCommand({
       if (input) input.value = String(prec);
     }
 
-    // Apply seed if provided
-    if (params.seed) {
-      const input = document.getElementById("optionsSeed") as HTMLInputElement;
-      if (input) input.value = params.seed as string;
-    }
-
-    // Trigger generation
-    await regenerateMap();
+    // Trigger generation (pass seed if provided so setSeed() uses it)
+    const generateOptions = params.seed
+      ? { seed: params.seed as string }
+      : undefined;
+    await regenerateMap(generateOptions);
 
     // Get summary of what was generated
     const spatial = getSpatialSummary();
@@ -261,15 +297,16 @@ registerCommand({
       data: {
         stats,
         spatial,
-        config: params
-      }
+        config: params,
+      },
     };
   },
 });
 
 registerCommand({
   name: "describeMapGeography",
-  description: "Get a geographic description of the map by region (quadrants, biomes, features)",
+  description:
+    "Get a geographic description of the map by region (quadrants, biomes, features)",
   parameters: {},
   requiresConfirmation: false,
   execute: () => {
@@ -279,18 +316,20 @@ registerCommand({
       `Land/Water: ${summary.landWaterRatio}% land`,
       `Major Features: ${summary.majorFeatures.join(", ")}`,
       `\nBiomes:`,
-      ...Object.entries(summary.biomes).map(([name, pct]) => `- ${name}: ${pct}%`),
+      ...Object.entries(summary.biomes).map(
+        ([name, pct]) => `- ${name}: ${pct}%`,
+      ),
       `\nQuadrants:`,
       `- NW: ${summary.quadrants.nw}`,
       `- NE: ${summary.quadrants.ne}`,
       `- SW: ${summary.quadrants.sw}`,
-      `- SE: ${summary.quadrants.se}`
+      `- SE: ${summary.quadrants.se}`,
     ].join("\n");
 
     return {
       success: true,
       message: msg,
-      data: summary
+      data: summary,
     };
   },
 });
@@ -306,7 +345,7 @@ registerCommand({
   execute: (params) => {
     const x = params.x as number;
     const y = params.y as number;
-    
+
     if (x === undefined || y === undefined) {
       return { success: false, message: "x and y coordinates are required" };
     }
@@ -314,7 +353,7 @@ registerCommand({
     const description = describeCoordinate(x, y);
     return {
       success: true,
-      message: description
+      message: description,
     };
   },
 });
@@ -335,9 +374,13 @@ registerCommand({
 
 registerCommand({
   name: "findRegion",
-  description: "Find a map region matching a description (e.g., 'the northern coast', 'mountains in the east')",
+  description:
+    "Find a map region matching a description (e.g., 'the northern coast', 'mountains in the east')",
   parameters: {
-    description: { type: "string", description: "Description of the region to find" },
+    description: {
+      type: "string",
+      description: "Description of the region to find",
+    },
   },
   requiresConfirmation: false,
   execute: (params) => {
@@ -348,13 +391,16 @@ registerCommand({
 
     const result = findRegionByDescription(desc);
     if (!result) {
-      return { success: false, message: `Could not find a region matching "${desc}"` };
+      return {
+        success: false,
+        message: `Could not find a region matching "${desc}"`,
+      };
     }
 
     return {
       success: true,
       message: result.text,
-      data: { x: result.x, y: result.y }
+      data: { x: result.x, y: result.y },
     };
   },
 });
@@ -385,14 +431,15 @@ registerCommand({
     }
 
     state.color = color;
-    
+
     // Redraw states layer
-    // @ts-ignore
+    // @ts-expect-error
     if (typeof drawStates === "function") drawStates();
-    // @ts-ignore
+    // @ts-expect-error
     if (typeof drawBorders === "function") drawBorders();
-    // @ts-ignore
-    if (typeof BurgsAndStates.drawStateLabels === "function") BurgsAndStates.drawStateLabels();
+    // @ts-expect-error
+    if (typeof BurgsAndStates !== "undefined" && typeof BurgsAndStates.drawStateLabels === "function")
+      BurgsAndStates.drawStateLabels();
 
     // Update legend/UI if needed (simplified)
     const halo = document.getElementById("statesHalo");
@@ -410,7 +457,11 @@ registerCommand({
   description: "Set the government form of a state",
   parameters: {
     stateId: { type: "number", description: "ID of the state" },
-    formName: { type: "string", description: "Government form (e.g. 'Monarchy', 'Republic', 'Theocracy', 'Anarchy')" },
+    formName: {
+      type: "string",
+      description:
+        "Government form (e.g. 'Monarchy', 'Republic', 'Theocracy', 'Anarchy')",
+    },
   },
   requiresConfirmation: false,
   execute: (params) => {
@@ -435,8 +486,9 @@ registerCommand({
     state.formName = formName; // Update generic name too if needed
 
     // Update labels if visible
-    // @ts-ignore
-    if (typeof BurgsAndStates.drawStateLabels === "function") BurgsAndStates.drawStateLabels();
+    // @ts-expect-error
+    if (typeof BurgsAndStates !== "undefined" && typeof BurgsAndStates.drawStateLabels === "function")
+      BurgsAndStates.drawStateLabels();
 
     return {
       success: true,
@@ -463,7 +515,10 @@ registerCommand({
 
     const culture = pack.cultures[cultureId];
     if (!culture || !culture.i || culture.removed) {
-      return { success: false, message: `Culture with ID ${cultureId} not found` };
+      return {
+        success: false,
+        message: `Culture with ID ${cultureId} not found`,
+      };
     }
 
     if (culture.lock) {
@@ -498,7 +553,10 @@ registerCommand({
 
     const religion = pack.religions[religionId];
     if (!religion || !religion.i || religion.removed) {
-      return { success: false, message: `Religion with ID ${religionId} not found` };
+      return {
+        success: false,
+        message: `Religion with ID ${religionId} not found`,
+      };
     }
 
     if (religion.lock) {
@@ -548,7 +606,8 @@ function getEntityListByType(
   switch (entityType) {
     case "states": {
       const items = pack.states.filter((s) => s.i && !s.removed);
-      if (items.length === 0) return { success: true, message: "No states found." };
+      if (items.length === 0)
+        return { success: true, message: "No states found." };
       const lines = items.slice(0, limit).map((s) => {
         const capital = pack.burgs.find((b) => b.i === s.capital);
         const culture = pack.cultures[s.culture || 0];
@@ -562,10 +621,13 @@ function getEntityListByType(
 
     case "burgs": {
       const items = pack.burgs.filter((b) => b.i && !b.removed);
-      if (items.length === 0) return { success: true, message: "No burgs found." };
+      if (items.length === 0)
+        return { success: true, message: "No burgs found." };
       const lines = items.slice(0, limit).map((b) => {
         const state = pack.states[b.state || 0];
-        const flags = [b.capital ? "CAPITAL" : "", b.port ? "PORT" : ""].filter(Boolean).join(",");
+        const flags = [b.capital ? "CAPITAL" : "", b.port ? "PORT" : ""]
+          .filter(Boolean)
+          .join(",");
         return `- ${b.name} (ID: ${b.i}): state=${state?.name || "Neutral"}, pop=${b.population ? Math.round(b.population * 1000) : "?"}, pos=(${Math.round(b.x)},${Math.round(b.y)})${flags ? ` [${flags}]` : ""}${b.lock ? " [LOCKED]" : ""}`;
       });
       return {
@@ -576,7 +638,8 @@ function getEntityListByType(
 
     case "cultures": {
       const items = pack.cultures.filter((c) => c.i && !c.removed);
-      if (items.length === 0) return { success: true, message: "No cultures found." };
+      if (items.length === 0)
+        return { success: true, message: "No cultures found." };
       const lines = items.slice(0, limit).map((c) => {
         return `- ${c.name} (ID: ${c.i}): type=${c.type || "Generic"}, color=${c.color}${c.lock ? " [LOCKED]" : ""}`;
       });
@@ -588,7 +651,8 @@ function getEntityListByType(
 
     case "religions": {
       const items = pack.religions.filter((r) => r.i && !r.removed);
-      if (items.length === 0) return { success: true, message: "No religions found." };
+      if (items.length === 0)
+        return { success: true, message: "No religions found." };
       const lines = items.slice(0, limit).map((r) => {
         return `- ${r.name} (ID: ${r.i}): type=${r.type || "Folk"}, form=${r.form || "?"}, deity=${r.deity || "none"}, color=${r.color}${r.lock ? " [LOCKED]" : ""}`;
       });
@@ -600,7 +664,8 @@ function getEntityListByType(
 
     case "provinces": {
       const items = pack.provinces?.filter((p) => p.i && !p.removed) || [];
-      if (items.length === 0) return { success: true, message: "No provinces found." };
+      if (items.length === 0)
+        return { success: true, message: "No provinces found." };
       const lines = items.slice(0, limit).map((p) => {
         const state = pack.states[p.state || 0];
         const capital = pack.burgs[p.center || 0];
@@ -614,7 +679,8 @@ function getEntityListByType(
 
     case "rivers": {
       const items = pack.rivers?.filter((r) => r.i) || [];
-      if (items.length === 0) return { success: true, message: "No rivers found." };
+      if (items.length === 0)
+        return { success: true, message: "No rivers found." };
       const lines = items.slice(0, limit).map((r) => {
         return `- ${r.name || "Unnamed"} (ID: ${r.i}): type=${r.type || "?"}, length=${r.length ? Math.round(r.length) : "?"}`;
       });
@@ -626,7 +692,8 @@ function getEntityListByType(
 
     case "markers": {
       const items = pack.markers || [];
-      if (items.length === 0) return { success: true, message: "No markers found." };
+      if (items.length === 0)
+        return { success: true, message: "No markers found." };
       const lines = items.slice(0, limit).map((m, idx) => {
         const markerAny = m as unknown as Record<string, unknown>;
         return `- Marker ${idx}: type=${m.type || "?"}, icon=${m.icon || "?"}, pos=(${Math.round(m.x)},${Math.round(m.y)})${markerAny.lock ? " [LOCKED]" : ""}`;
@@ -639,7 +706,8 @@ function getEntityListByType(
 
     case "routes": {
       const items = pack.routes?.filter((r) => r.i) || [];
-      if (items.length === 0) return { success: true, message: "No routes found." };
+      if (items.length === 0)
+        return { success: true, message: "No routes found." };
       const lines = items.slice(0, limit).map((r) => {
         const routeAny = r as unknown as Record<string, unknown>;
         const routeLength = r.points?.length || 0;
@@ -653,7 +721,8 @@ function getEntityListByType(
 
     case "zones": {
       const items = pack.zones?.filter((z) => z.i) || [];
-      if (items.length === 0) return { success: true, message: "No zones found." };
+      if (items.length === 0)
+        return { success: true, message: "No zones found." };
       const lines = items.slice(0, limit).map((z) => {
         return `- ${z.name || "Unnamed"} (ID: ${z.i}): type=${z.type || "?"}, color=${z.color}`;
       });
@@ -665,8 +734,13 @@ function getEntityListByType(
 
     case "biomes": {
       // biomes is a global, not on pack
-      const biomesData = (window as unknown as { biomesData: { i: number[]; name: string[]; color: string[] } }).biomesData;
-      if (!biomesData?.i?.length) return { success: true, message: "No biomes found." };
+      const biomesData = (
+        window as unknown as {
+          biomesData: { i: number[]; name: string[]; color: string[] };
+        }
+      ).biomesData;
+      if (!biomesData?.i?.length)
+        return { success: true, message: "No biomes found." };
       const lines = biomesData.i.map((id: number) => {
         const name = biomesData.name[id];
         const color = biomesData.color[id];
@@ -681,8 +755,11 @@ function getEntityListByType(
     case "military": {
       const items = pack.states
         .filter((s) => s.i && !s.removed && s.military?.length)
-        .flatMap((s) => s.military?.map((m) => ({ ...m, stateName: s.name })) || []);
-      if (items.length === 0) return { success: true, message: "No military units found." };
+        .flatMap(
+          (s) => s.military?.map((m) => ({ ...m, stateName: s.name })) || [],
+        );
+      if (items.length === 0)
+        return { success: true, message: "No military units found." };
       const lines = items.slice(0, limit).map((m) => {
         return `- ${m.name || "Unit"} (ID: ${m.i}): state=${m.stateName}, type=${m.type || "?"}, n=${m.n || 0}`;
       });
@@ -855,7 +932,7 @@ registerCommand({
     }
 
     // Find cell at coordinates and check if it's land
-    const cellId = window.findCell(x, y, undefined, pack);
+    const cellId = window.findCell(x, y);
     if (cellId === undefined) {
       return { success: false, message: "Could not find cell at coordinates" };
     }
@@ -1080,9 +1157,13 @@ registerCommand({
   requiresConfirmation: true,
   execute: async () => {
     States.generate();
-    drawStates();
-    drawBorders();
-    BurgsAndStates.drawStateLabels();
+    // @ts-expect-error
+    if (typeof drawStates === "function") drawStates();
+    // @ts-expect-error
+    if (typeof drawBorders === "function") drawBorders();
+    // @ts-expect-error
+    if (typeof BurgsAndStates !== "undefined" && typeof BurgsAndStates.drawStateLabels === "function")
+      BurgsAndStates.drawStateLabels();
 
     return {
       success: true,
@@ -1376,7 +1457,9 @@ const SAFE_ACTIONS: Record<
   {
     description: string;
     requiresConfirmation: boolean;
-    execute: (args: Record<string, unknown>) => CommandResult | Promise<CommandResult>;
+    execute: (
+      args: Record<string, unknown>,
+    ) => CommandResult | Promise<CommandResult>;
   }
 > = {
   // Culture actions
@@ -1386,9 +1469,15 @@ const SAFE_ACTIONS: Record<
     execute: () => {
       if (typeof (window as any).Cultures?.regenerateNames === "function") {
         (window as any).Cultures.regenerateNames();
-        return { success: true, message: "Regenerated burg names based on cultures" };
+        return {
+          success: true,
+          message: "Regenerated burg names based on cultures",
+        };
       }
-      return { success: false, message: "Cultures.regenerateNames not available" };
+      return {
+        success: false,
+        message: "Cultures.regenerateNames not available",
+      };
     },
   },
 
@@ -1483,8 +1572,14 @@ const SAFE_ACTIONS: Record<
       }
 
       if (typeof (window as any).Markers?.add === "function") {
-        const cell = (window as any).findCell(x, y, undefined, pack);
-        const markerId = (window as any).Markers.add({ x, y, cell, type, icon });
+        const cell = (window as any).findCell(x, y);
+        const markerId = (window as any).Markers.add({
+          x,
+          y,
+          cell,
+          type,
+          icon,
+        });
         if (typeof (window as any).drawMarkers === "function") {
           (window as any).drawMarkers();
         }
@@ -1512,9 +1607,14 @@ const SAFE_ACTIONS: Record<
         return { success: false, message: `Invalid marker index: ${index}` };
       }
 
-      const markerAny = markers[index] as unknown as Record<string, unknown> | undefined;
+      const markerAny = markers[index] as unknown as
+        | Record<string, unknown>
+        | undefined;
       if (markerAny?.lock) {
-        return { success: false, message: "Marker is locked and cannot be removed" };
+        return {
+          success: false,
+          message: "Marker is locked and cannot be removed",
+        };
       }
 
       if (typeof (window as any).Markers?.deleteMarker === "function") {
@@ -1619,7 +1719,7 @@ registerCommand({
     args: {
       type: "string",
       description:
-        "Optional JSON string of arguments for the action (e.g., '{\"x\": 100, \"y\": 200}' for markers.add)",
+        'Optional JSON string of arguments for the action (e.g., \'{"x": 100, "y": 200}\' for markers.add)',
     },
   },
   requiresConfirmation: false, // Individual actions handle their own confirmation
@@ -1668,7 +1768,8 @@ registerCommand({
 
 registerCommand({
   name: "listAvailableActions",
-  description: "List all available actions that can be executed with executeAction",
+  description:
+    "List all available actions that can be executed with executeAction",
   parameters: {},
   requiresConfirmation: false,
   execute: () => {
@@ -1678,6 +1779,445 @@ registerCommand({
     return {
       success: true,
       message: `Available actions (${Object.keys(SAFE_ACTIONS).length}):\n${lines.join("\n")}`,
+    };
+  },
+});
+
+// ============================================================================
+// ADDITIONAL MODIFICATION COMMANDS
+// ============================================================================
+
+registerCommand({
+  name: "moveBurg",
+  description: "Move a burg to new coordinates",
+  parameters: {
+    burgId: {
+      type: "number",
+      description: "ID of the burg to move",
+    },
+    x: {
+      type: "number",
+      description: "New x coordinate",
+    },
+    y: {
+      type: "number",
+      description: "New y coordinate",
+    },
+  },
+  requiresConfirmation: true,
+  execute: (params) => {
+    const burgId = params.burgId as number;
+    const x = params.x as number;
+    const y = params.y as number;
+
+    if (burgId === undefined || x === undefined || y === undefined) {
+      return { success: false, message: "burgId, x, and y are required" };
+    }
+
+    if (
+      !pack.burgs[burgId] ||
+      !pack.burgs[burgId].i ||
+      pack.burgs[burgId].removed
+    ) {
+      return { success: false, message: `Burg ${burgId} not found or removed` };
+    }
+
+    if (pack.burgs[burgId].lock) {
+      return {
+        success: false,
+        message: `Burg "${pack.burgs[burgId].name}" is locked`,
+      };
+    }
+
+    if (x < 0 || x > graphWidth || y < 0 || y > graphHeight) {
+      return {
+        success: false,
+        message: `Coordinates (${x}, ${y}) are outside map bounds`,
+      };
+    }
+
+    const cellId = window.findCell(x, y);
+    if (cellId === undefined || pack.cells.h[cellId] < 20) {
+      return {
+        success: false,
+        message: "Target location is in water. Choose a land location.",
+      };
+    }
+
+    const burg = pack.burgs[burgId];
+    const oldX = burg.x;
+    const oldY = burg.y;
+
+    burg.x = x;
+    burg.y = y;
+    burg.cell = cellId;
+    pack.cells.burg[cellId] = burgId;
+
+    // Re-render
+    if (typeof drawBurgIcons === "function") drawBurgIcons();
+    if (typeof drawBurgLabels === "function") drawBurgLabels();
+
+    return {
+      success: true,
+      message: `Moved burg "${burg.name}" from (${Math.round(oldX!)}, ${Math.round(oldY!)}) to (${Math.round(x)}, ${Math.round(y)})`,
+    };
+  },
+});
+
+registerCommand({
+  name: "setBurgPopulation",
+  description: "Set the population of a burg",
+  parameters: {
+    burgId: {
+      type: "number",
+      description: "ID of the burg",
+    },
+    population: {
+      type: "number",
+      description:
+        "New population value (in thousands, e.g. 5.2 means 5200 people)",
+    },
+  },
+  requiresConfirmation: false,
+  execute: (params) => {
+    const burgId = params.burgId as number;
+    const population = params.population as number;
+
+    if (burgId === undefined || population === undefined) {
+      return { success: false, message: "burgId and population are required" };
+    }
+
+    if (
+      !pack.burgs[burgId] ||
+      !pack.burgs[burgId].i ||
+      pack.burgs[burgId].removed
+    ) {
+      return { success: false, message: `Burg ${burgId} not found or removed` };
+    }
+
+    if (population < 0) {
+      return { success: false, message: "Population cannot be negative" };
+    }
+
+    const burg = pack.burgs[burgId];
+    const oldPop = burg.population;
+    burg.population = population;
+
+    return {
+      success: true,
+      message: `Set population of "${burg.name}" to ${population}k (was ${oldPop}k)`,
+      data: { burgId, name: burg.name, population },
+    };
+  },
+});
+
+registerCommand({
+  name: "reassignBurgState",
+  description: "Move a burg to a different state",
+  parameters: {
+    burgId: {
+      type: "number",
+      description: "ID of the burg to reassign",
+    },
+    stateId: {
+      type: "number",
+      description: "ID of the target state (0 for neutral)",
+    },
+  },
+  requiresConfirmation: true,
+  execute: (params) => {
+    const burgId = params.burgId as number;
+    const stateId = params.stateId as number;
+
+    if (burgId === undefined || stateId === undefined) {
+      return { success: false, message: "burgId and stateId are required" };
+    }
+
+    if (
+      !pack.burgs[burgId] ||
+      !pack.burgs[burgId].i ||
+      pack.burgs[burgId].removed
+    ) {
+      return { success: false, message: `Burg ${burgId} not found or removed` };
+    }
+
+    if (pack.burgs[burgId].lock) {
+      return {
+        success: false,
+        message: `Burg "${pack.burgs[burgId].name}" is locked`,
+      };
+    }
+
+    if (
+      stateId < 0 ||
+      stateId >= pack.states.length ||
+      (stateId > 0 && pack.states[stateId].removed)
+    ) {
+      return {
+        success: false,
+        message: `State ${stateId} not found or removed`,
+      };
+    }
+
+    const burg = pack.burgs[burgId];
+    const oldStateId = burg.state;
+    const oldStateName =
+      oldStateId !== undefined && oldStateId > 0
+        ? pack.states[oldStateId].name
+        : "Neutrals";
+
+    burg.state = stateId;
+    const cellId = burg.cell;
+    pack.cells.state[cellId] = stateId;
+
+    const newStateName = stateId > 0 ? pack.states[stateId].name : "Neutrals";
+
+    // Re-render states
+    if (typeof drawStates === "function") drawStates();
+    if (typeof drawBorders === "function") drawBorders();
+    if (typeof BurgsAndStates?.drawStateLabels === "function")
+      BurgsAndStates.drawStateLabels();
+
+    return {
+      success: true,
+      message: `Reassigned burg "${burg.name}" from ${oldStateName} to ${newStateName}`,
+      data: {
+        burgId,
+        name: burg.name,
+        oldState: oldStateName,
+        newState: newStateName,
+      },
+    };
+  },
+});
+
+registerCommand({
+  name: "setStateCapital",
+  description: "Change a state's capital to a different burg",
+  parameters: {
+    stateId: {
+      type: "number",
+      description: "ID of the state",
+    },
+    burgId: {
+      type: "number",
+      description: "ID of the burg to make the new capital",
+    },
+  },
+  requiresConfirmation: true,
+  execute: (params) => {
+    const stateId = params.stateId as number;
+    const burgId = params.burgId as number;
+
+    if (stateId === undefined || burgId === undefined) {
+      return { success: false, message: "stateId and burgId are required" };
+    }
+
+    if (
+      stateId < 1 ||
+      stateId >= pack.states.length ||
+      pack.states[stateId].removed
+    ) {
+      return {
+        success: false,
+        message: `State ${stateId} not found or removed`,
+      };
+    }
+
+    if (
+      !pack.burgs[burgId] ||
+      !pack.burgs[burgId].i ||
+      pack.burgs[burgId].removed
+    ) {
+      return { success: false, message: `Burg ${burgId} not found or removed` };
+    }
+
+    if (pack.states[stateId].lock) {
+      return {
+        success: false,
+        message: `State "${pack.states[stateId].name}" is locked`,
+      };
+    }
+
+    const state = pack.states[stateId];
+    const oldCapitalId = state.capital;
+    const oldCapitalName = oldCapitalId
+      ? pack.burgs[oldCapitalId]?.name
+      : "none";
+
+    // Demote old capital
+    if (oldCapitalId && pack.burgs[oldCapitalId]) {
+      pack.burgs[oldCapitalId].capital = 0;
+    }
+
+    // Promote new capital
+    state.capital = burgId;
+    pack.burgs[burgId].capital = 1;
+    pack.burgs[burgId].state = stateId;
+
+    // Re-render
+    if (typeof drawBurgIcons === "function") drawBurgIcons();
+    if (typeof drawBurgLabels === "function") drawBurgLabels();
+    if (typeof BurgsAndStates?.drawStateLabels === "function")
+      BurgsAndStates.drawStateLabels();
+
+    return {
+      success: true,
+      message: `Changed capital of "${state.name}" from "${oldCapitalName}" to "${pack.burgs[burgId].name}"`,
+      data: {
+        stateId,
+        stateName: state.name,
+        newCapitalId: burgId,
+        newCapitalName: pack.burgs[burgId].name,
+      },
+    };
+  },
+});
+
+registerCommand({
+  name: "addMarker",
+  description: "Add a map marker with optional icon at specified coordinates",
+  parameters: {
+    x: {
+      type: "number",
+      description: "X coordinate for the marker",
+    },
+    y: {
+      type: "number",
+      description: "Y coordinate for the marker",
+    },
+    type: {
+      type: "string",
+      description: "Marker type (optional, defaults to 'marker')",
+    },
+    icon: {
+      type: "string",
+      description:
+        "Emoji icon for the marker (optional, defaults to pin emoji)",
+    },
+  },
+  requiresConfirmation: false,
+  execute: (params) => {
+    const x = params.x as number;
+    const y = params.y as number;
+    const type = (params.type as string) || "marker";
+    const icon = (params.icon as string) || "\u{1F4CD}";
+
+    if (x === undefined || y === undefined) {
+      return { success: false, message: "x and y coordinates are required" };
+    }
+
+    if (x < 0 || x > graphWidth || y < 0 || y > graphHeight) {
+      return {
+        success: false,
+        message: `Coordinates (${x}, ${y}) are outside map bounds`,
+      };
+    }
+
+    if (typeof (window as any).Markers?.add === "function") {
+      const cell = window.findCell(x, y);
+      const markerId = (window as any).Markers.add({ x, y, cell, type, icon });
+      if (typeof (window as any).drawMarkers === "function") {
+        (window as any).drawMarkers();
+      }
+      return {
+        success: true,
+        message: `Added marker at (${Math.round(x)}, ${Math.round(y)})`,
+        data: { markerId },
+      };
+    }
+    return { success: false, message: "Markers module not available" };
+  },
+});
+
+registerCommand({
+  name: "removeMarker",
+  description: "Remove a map marker by its index",
+  parameters: {
+    index: {
+      type: "number",
+      description: "Index of the marker to remove",
+    },
+  },
+  requiresConfirmation: true,
+  execute: (params) => {
+    const index = params.index as number;
+
+    if (index === undefined) {
+      return { success: false, message: "index is required" };
+    }
+
+    const markers = pack.markers || [];
+    if (index < 0 || index >= markers.length) {
+      return {
+        success: false,
+        message: `Invalid marker index: ${index}. Total markers: ${markers.length}`,
+      };
+    }
+
+    const markerAny = markers[index] as unknown as
+      | Record<string, unknown>
+      | undefined;
+    if (markerAny?.lock) {
+      return {
+        success: false,
+        message: "Marker is locked and cannot be removed",
+      };
+    }
+
+    if (typeof (window as any).Markers?.deleteMarker === "function") {
+      (window as any).Markers.deleteMarker(index);
+      if (typeof (window as any).drawMarkers === "function") {
+        (window as any).drawMarkers();
+      }
+      return { success: true, message: `Removed marker at index ${index}` };
+    }
+    return { success: false, message: "Markers module not available" };
+  },
+});
+
+registerCommand({
+  name: "setRiverName",
+  description: "Rename a river",
+  parameters: {
+    riverId: {
+      type: "number",
+      description: "ID of the river to rename",
+    },
+    name: {
+      type: "string",
+      description: "New name for the river",
+    },
+  },
+  requiresConfirmation: false,
+  execute: (params) => {
+    const riverId = params.riverId as number;
+    const name = params.name as string;
+
+    if (riverId === undefined || !name) {
+      return { success: false, message: "riverId and name are required" };
+    }
+
+    const river = pack.rivers?.find((r) => r.i === riverId);
+    if (!river) {
+      return { success: false, message: `River ${riverId} not found` };
+    }
+
+    const oldName = river.name;
+    river.name = name;
+
+    // Update the SVG label if it exists
+    const labelEl = document.querySelector(
+      `#rivers text[data-river="${riverId}"], #riverLabels text[data-river="${riverId}"]`,
+    );
+    if (labelEl) {
+      labelEl.textContent = name;
+    }
+
+    return {
+      success: true,
+      message: `Renamed river from "${oldName}" to "${name}"`,
+      data: { riverId, oldName, newName: name },
     };
   },
 });

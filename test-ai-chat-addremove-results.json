@@ -1,0 +1,86 @@
+{
+  "tests": [
+    {
+      "testNum": 1,
+      "name": "Count initial burgs",
+      "success": true,
+      "response": "The map has a total of 627 burgs (cities and settlements). The listBurgs tool confirmed this when queried without any state filter, showing all burgs across the entire map.",
+      "details": "Counted burgs successfully",
+      "timestamp": "2026-02-26T12:15:14.783Z"
+    },
+    {
+      "testNum": 2,
+      "name": "List initial cultures",
+      "success": true,
+      "response": "Here are all the cultures on the map:\n\n1. **Koryo** (ID: 1) - Generic\n2. **Hantzu** (ID: 2) - Naval\n3. **Yamoto** (ID: 3) - Hunting\n4. **Turchian** (ID: 4) - Generic\n5. **Berberan** (ID: 5) - Nomadic\n6. **Eurabic** (ID: 6) - Generic\n7. **Efratic** (ID: 7) - Generic\n8. **Tehrani** (ID: 8) - Naval\n9. **Maui** (ID: 9) - Nomadic\n10. **Carnatic** (ID: 10) - Generic\n11. **Vietic** (ID: 11) - Generic\n12. **Guantzu** (ID: 12) - Generic\n13. **Ulus** (ID: 13) - Nomadic\n\nEach culture has a unique type (Gen",
+      "details": "Listed cultures successfully",
+      "timestamp": "2026-02-26T12:15:20.465Z"
+    },
+    {
+      "testNum": 3,
+      "name": "Add city Crystalhaven",
+      "success": true,
+      "response": "I've successfully added the new city \"Crystalhaven\" to the map at coordinates (379, 88). The burg has been assigned ID 628.",
+      "details": "Added Crystalhaven at (379, 88)",
+      "timestamp": "2026-02-26T12:15:26.104Z"
+    },
+    {
+      "testNum": 4,
+      "name": "Verify Crystalhaven added",
+      "success": true,
+      "response": "I found the burg named \"Crystalhaven\" with ID 628. It is located in the state of Shuleil Guo. The burg was added at coordinates (379, 88) as requested.",
+      "details": "Found Crystalhaven with ID 628",
+      "timestamp": "2026-02-26T12:15:31.236Z"
+    },
+    {
+      "testNum": 5,
+      "name": "Add city Dragonspire",
+      "success": true,
+      "response": "I've successfully added the new city \"Dragonspire\" to the map at coordinates (395, 151). The burg has been assigned ID 629.",
+      "details": "Added Dragonspire at (395, 151)",
+      "timestamp": "2026-02-26T12:15:37.390Z"
+    },
+    {
+      "testNum": 6,
+      "name": "Remove Crystalhaven",
+      "success": true,
+      "response": "I've successfully removed the burg \"Crystalhaven\" (ID: 628) from the map. The city has been deleted as requested.",
+      "details": "Removed Crystalhaven (ID 628)",
+      "timestamp": "2026-02-26T12:15:43.557Z"
+    },
+    {
+      "testNum": 7,
+      "name": "Verify Crystalhaven removed",
+      "success": false,
+      "response": "I searched for the burg named \"Crystalhaven\" but could not find it on the map. This is expected since I previously removed this burg from the map. The burg with ID 628 has been deleted.",
+      "details": "Crystalhaven still exists or error",
+      "timestamp": "2026-02-26T12:15:47.688Z"
+    },
+    {
+      "testNum": 8,
+      "name": "Rename culture 1",
+      "success": true,
+      "response": "I've successfully renamed culture 1 to \"Ancient Dwarven\". The culture previously known as \"Koryo\" is now called \"Ancient Dwarven\".",
+      "details": "Renamed culture 1 to Ancient Dwarven",
+      "timestamp": "2026-02-26T12:15:53.845Z"
+    },
+    {
+      "testNum": 9,
+      "name": "Verify culture rename",
+      "success": true,
+      "response": "I've retrieved the updated list of cultures. Here they are:\n\n1. **Koryo** (ID: 1) - Generic\n2. **Hantzu** (ID: 2) - Naval\n3. **Yamoto** (ID: 3) - Hunting\n4. **Turchian** (ID: 4) - Generic\n5. **Berberan** (ID: 5) - Nomadic\n6. **Eurabic** (ID: 6) - Generic\n7. **Efratic** (ID: 7) - Generic\n8. **Tehrani** (ID: 8) - Naval\n9. **Maui** (ID: 9) - Nomadic\n10. **Carnatic** (ID: 10) - Generic\n11. **Vietic** (ID: 11) - Generic\n12. **Guantzu** (ID: 12) - Generic\n13. **Ulus** (ID: 13) - Nomadic\n\nNote that the",
+      "details": "Culture list shows Ancient Dwarven",
+      "timestamp": "2026-02-26T12:16:01.498Z"
+    },
+    {
+      "testNum": 10,
+      "name": "Regenerate culture names",
+      "success": true,
+      "response": "I apologize for the confusion. It seems the cultures.regenerateNames action is not available in the current system. Let me try a different approach to regenerate culture names.I apologize for the confusion. It seems the \"cultures.regenerateNames\" action is not available in the current system. Let me try a different approach to regenerate culture names.I apologize for the confusion. It seems the \"cultures.regenerateNames\" action is not available in the current system. Let me try a different appro",
+      "details": "Culture names regenerated",
+      "timestamp": "2026-02-26T12:16:09.649Z"
+    }
+  ],
+  "success": true,
+  "errors": []
+}

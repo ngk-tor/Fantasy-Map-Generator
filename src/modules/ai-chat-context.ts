@@ -14,56 +14,56 @@ import type { MapContext, ModelProfile, UserIntent } from "./ai-chat-types";
  */
 export function detectIntent(message: string): UserIntent {
   const msg = message.toLowerCase();
-  
+
   // Generation keywords
   if (
-    msg.includes("create") || 
-    msg.includes("generate") || 
-    msg.includes("make") || 
-    msg.includes("new map") || 
+    msg.includes("create") ||
+    msg.includes("generate") ||
+    msg.includes("make") ||
+    msg.includes("new map") ||
     msg.includes("build a world")
   ) {
     return "generation";
   }
-  
+
   // Query keywords
   if (
-    msg.includes("what") || 
-    msg.includes("describe") || 
-    msg.includes("list") || 
-    msg.includes("tell me about") || 
+    msg.includes("what") ||
+    msg.includes("describe") ||
+    msg.includes("list") ||
+    msg.includes("tell me about") ||
     msg.includes("how many") ||
     msg.includes("where") ||
     msg.includes("find")
   ) {
     return "query";
   }
-  
+
   // Modification keywords
   if (
-    msg.includes("rename") || 
-    msg.includes("add") || 
-    msg.includes("remove") || 
-    msg.includes("change") || 
+    msg.includes("rename") ||
+    msg.includes("add") ||
+    msg.includes("remove") ||
+    msg.includes("change") ||
     msg.includes("set") ||
     msg.includes("move") ||
     msg.includes("color")
   ) {
     return "modification";
   }
-  
+
   // Navigation keywords
   if (
-    msg.includes("show") || 
-    msg.includes("zoom") || 
-    msg.includes("toggle") || 
-    msg.includes("hide") || 
+    msg.includes("show") ||
+    msg.includes("zoom") ||
+    msg.includes("toggle") ||
+    msg.includes("hide") ||
     msg.includes("display") ||
     msg.includes("view")
   ) {
     return "navigation";
   }
-  
+
   return "general";
 }
 
@@ -127,12 +127,18 @@ function getStatesOverview(limit = 100): string {
   const activeStates = pack.states.filter((s) => s.i && !s.removed);
   if (activeStates.length === 0) return "No states.";
 
-  return activeStates.slice(0, limit)
-    .map((s) => {
-      const capital = pack.burgs.find((b) => b.i === s.capital);
-      return `${s.i}:${s.name}${capital ? ` (capital: ${capital.name})` : ""}`;
-    })
-    .join("; ") + (activeStates.length > limit ? `... (+${activeStates.length - limit} more)` : "");
+  return (
+    activeStates
+      .slice(0, limit)
+      .map((s) => {
+        const capital = pack.burgs.find((b) => b.i === s.capital);
+        return `${s.i}:${s.name}${capital ? ` (capital: ${capital.name})` : ""}`;
+      })
+      .join("; ") +
+    (activeStates.length > limit
+      ? `... (+${activeStates.length - limit} more)`
+      : "")
+  );
 }
 
 /**
@@ -155,13 +161,10 @@ function getMajorBurgsOverview(limit = 20): string {
     .map((b) => {
       const state = pack.states[b.state || 0];
       const stateName = state && state.i ? state.name : "Neutral";
-      const flags = [
-        b.capital ? "capital" : "",
-        b.port ? "port" : "",
-      ]
+      const flags = [b.capital ? "capital" : "", b.port ? "port" : ""]
         .filter(Boolean)
         .join(",");
-      return `${b.i}:${b.name} (${stateName}${flags ? ", " + flags : ""})`;
+      return `${b.i}:${b.name} (${stateName}${flags ? `, ${flags}` : ""})`;
     })
     .join("; ");
 }
@@ -173,7 +176,8 @@ function getCulturesOverview(limit = 30): string {
   const activeCultures = pack.cultures.filter((c) => c.i && !c.removed);
   if (activeCultures.length === 0) return "No cultures.";
 
-  return activeCultures.slice(0, limit)
+  return activeCultures
+    .slice(0, limit)
     .map((c) => `${c.i}:${c.name} (${c.type || "Generic"})`)
     .join("; ");
 }
@@ -185,7 +189,8 @@ function getReligionsOverview(limit = 20): string {
   const activeReligions = pack.religions.filter((r) => r.i && !r.removed);
   if (activeReligions.length === 0) return "No religions.";
 
-  return activeReligions.slice(0, limit)
+  return activeReligions
+    .slice(0, limit)
     .map((r) => `${r.i}:${r.name} (${r.type || "Folk"})`)
     .join("; ");
 }
@@ -194,7 +199,8 @@ function getReligionsOverview(limit = 20): string {
  * Get a compact list of provinces.
  */
 function getProvincesOverview(limit = 30): string {
-  const activeProvinces = pack.provinces?.filter((p) => p.i && !p.removed) || [];
+  const activeProvinces =
+    pack.provinces?.filter((p) => p.i && !p.removed) || [];
   if (activeProvinces.length === 0) return "No provinces.";
 
   const displayProvinces = activeProvinces.slice(0, limit);
@@ -219,7 +225,9 @@ function getRiversOverview(limit = 20): string {
   if (activeRivers.length === 0) return "No rivers.";
 
   const displayRivers = activeRivers.slice(0, limit);
-  const result = displayRivers.map((r) => `${r.i}:${r.name || "Unnamed"}`).join("; ");
+  const result = displayRivers
+    .map((r) => `${r.i}:${r.name || "Unnamed"}`)
+    .join("; ");
 
   if (activeRivers.length > limit) {
     return `${result}; ... and ${activeRivers.length - limit} more`;
@@ -236,7 +244,10 @@ function getMarkersOverview(limit = 15): string {
 
   const displayMarkers = markers.slice(0, limit);
   const result = displayMarkers
-    .map((m, idx) => `${idx}:${m.type || "marker"} at (${Math.round(m.x)},${Math.round(m.y)})`)
+    .map(
+      (m, idx) =>
+        `${idx}:${m.type || "marker"} at (${Math.round(m.x)},${Math.round(m.y)})`,
+    )
     .join("; ");
 
   if (markers.length > limit) {
@@ -255,7 +266,7 @@ function getToolExamples(intent: UserIntent): string {
 TOOL: configureAndGenerate
 USE WHEN: User wants to create a new map or change generation settings
 EXAMPLE: {"name": "configureAndGenerate", "params": {"template": "continents", "statesNumber": 5}}`;
-    
+
     case "query":
       return `
 TOOL: getEntityList
@@ -274,7 +285,19 @@ EXAMPLE: {"name": "renameBurg", "params": {"burgId": 12, "newName": "Ironhold"}}
 
 TOOL: addBurg
 USE WHEN: User wants to add a new city
-EXAMPLE: {"name": "addBurg", "params": {"x": 500, "y": 300, "name": "New Port"}}`;
+EXAMPLE: {"name": "addBurg", "params": {"x": 500, "y": 300, "name": "New Port"}}
+
+TOOL: moveBurg
+USE WHEN: User wants to move a burg to new coordinates
+EXAMPLE: {"name": "moveBurg", "params": {"burgId": 5, "x": 400, "y": 250}}
+
+TOOL: setStateCapital
+USE WHEN: User wants to change a state's capital
+EXAMPLE: {"name": "setStateCapital", "params": {"stateId": 2, "burgId": 8}}
+
+TOOL: setRiverName
+USE WHEN: User wants to rename a river
+EXAMPLE: {"name": "setRiverName", "params": {"riverId": 3, "name": "Silverflow"}}`;
 
     case "navigation":
       return `
@@ -295,17 +318,64 @@ EXAMPLE: {"name": "toggleLayer", "params": {"layerName": "routes"}}`;
  * Get recommended tools for intent.
  */
 export function getToolsForIntent(intent: UserIntent): string[] {
+  // Query tools needed by almost every intent (to look up entities before acting)
+  const lookupTools = [
+    "getEntityList",
+    "findBurg",
+    "findState",
+    "findRegion",
+    "describeState",
+    "describeBurg",
+  ];
   const commonTools = ["executeAction"];
-  
+
   switch (intent) {
     case "generation":
-      return ["configureAndGenerate", "newMap", ...commonTools];
+      return [
+        "configureAndGenerate",
+        "newMap",
+        "describeMapGeography",
+        "getMapStats",
+        ...commonTools,
+      ];
     case "query":
-      return ["getEntityList", "getMapStats", "describeState", "describeBurg", "findBurg", "findState", "describeMapGeography", "whatIsAt", "findRegion", ...commonTools];
+      return [
+        ...lookupTools,
+        "getMapStats",
+        "describeMapGeography",
+        "whatIsAt",
+        "listStates",
+        "listBurgs",
+        ...commonTools,
+      ];
     case "modification":
-      return ["renameState", "renameBurg", "addBurg", "removeBurg", "setStateColor", "findState", "findBurg", "findRegion", ...commonTools];
+      return [
+        ...lookupTools,
+        "renameState",
+        "renameBurg",
+        "addBurg",
+        "removeBurg",
+        "moveBurg",
+        "setBurgPopulation",
+        "reassignBurgState",
+        "setStateCapital",
+        "setStateColor",
+        "setStateForm",
+        "renameCulture",
+        "renameReligion",
+        "addMarker",
+        "removeMarker",
+        "setRiverName",
+        ...commonTools,
+      ];
     case "navigation":
-      return ["toggleLayer", "zoomToBurg", "zoomToState", "findBurg", "findState", ...commonTools];
+      return [
+        ...lookupTools,
+        "toggleLayer",
+        "zoomToBurg",
+        "zoomToState",
+        ...commonTools,
+      ];
     default:
       return []; // All tools will be included if this is empty
   }
@@ -314,19 +384,22 @@ export function getToolsForIntent(intent: UserIntent): string[] {
 /**
  * Generate the system prompt with current map context.
  */
-export function getSystemPrompt(intent: UserIntent = "general", profile: ModelProfile = "medium"): string {
+export function getSystemPrompt(
+  intent: UserIntent = "general",
+  profile: ModelProfile = "medium",
+): string {
   const ctx = getMapContext();
-  
+
   // Adjust limits based on profile
   const limits = {
     small: { states: 5, burgs: 5, cultures: 5, religions: 5, other: 0 },
     medium: { states: 20, burgs: 20, cultures: 10, religions: 10, other: 10 },
-    large: { states: 100, burgs: 100, cultures: 50, religions: 50, other: 50 }
+    large: { states: 100, burgs: 100, cultures: 50, religions: 50, other: 50 },
   }[profile];
 
   // Build entity sections
   let entities = "";
-  
+
   if (intent === "generation") {
     // Minimal entity context for generation
     entities = "Current map will be replaced.";
@@ -359,12 +432,13 @@ ${getMarkersOverview(limits.other)}`;
 
   // Build tool guidance
   const toolExamples = getToolExamples(intent);
-  
-  const roleInstruction = profile === "small" 
-    ? "You are a map-making assistant. You MUST use tool calls to modify the map. Do NOT describe what you would do -- actually call the tool."
-    : "You are a fantasy map assistant helping users create and modify their fantasy world map.";
 
-  let prompt = `${roleInstruction}
+  const roleInstruction =
+    profile === "small"
+      ? "You are a map-making assistant. You MUST use tool calls to interact with the map. Do NOT describe what you would do -- actually call the tool. If you need information first (e.g. to find a state ID), call a lookup tool like findState or getEntityList, then use the result in your next tool call."
+      : "You are a fantasy map assistant helping users create and modify their fantasy world map. Use the provided tools to query and modify the map. When a task requires multiple steps (e.g. finding an entity before modifying it), call the lookup tools first, then use the results to complete the task.";
+
+  const prompt = `${roleInstruction}
 
 ## MAP OVERVIEW
 - Dimensions: ${ctx.mapWidth} x ${ctx.mapHeight} pixels

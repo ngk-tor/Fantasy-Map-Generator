@@ -1,0 +1,775 @@
+/* ==========================================================================
+   Fantasy Map Generator - Component Library
+   ========================================================================== */
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+
+.fmg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fmg-space-2);
+  padding: 6px 14px;
+  border: none;
+  border-radius: var(--fmg-radius-sm);
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--fmg-duration-fast) var(--fmg-ease-out);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.fmg-btn-primary {
+  background: var(--fmg-accent);
+  color: var(--fmg-surface-0);
+}
+
+.fmg-btn-primary:hover {
+  background: var(--fmg-accent-hover);
+}
+
+.fmg-btn-primary:active {
+  background: var(--fmg-accent-active);
+  transform: translateY(1px);
+}
+
+.fmg-btn-secondary {
+  background: var(--fmg-surface-3);
+  color: var(--fmg-text-primary);
+  border: 1px solid var(--fmg-border-default);
+}
+
+.fmg-btn-secondary:hover {
+  background: var(--fmg-surface-4);
+  border-color: var(--fmg-text-muted);
+}
+
+.fmg-btn-secondary:active {
+  transform: translateY(1px);
+}
+
+.fmg-btn-ghost {
+  background: transparent;
+  color: var(--fmg-text-secondary);
+  border: 1px solid transparent;
+}
+
+.fmg-btn-ghost:hover {
+  background: var(--fmg-surface-2);
+  color: var(--fmg-text-primary);
+}
+
+.fmg-btn-ghost.active {
+  background: var(--fmg-surface-3);
+  color: var(--fmg-accent);
+  border-color: var(--fmg-accent);
+}
+
+.fmg-btn-danger {
+  background: var(--fmg-error);
+  color: #fff;
+}
+
+.fmg-btn-danger:hover {
+  background: #d46a6a;
+}
+
+/* ==========================================================================
+   Layer Chips (for layer toggles)
+   ========================================================================== */
+
+.layer-group {
+  margin-bottom: var(--fmg-space-2);
+  border: none;
+}
+
+.layer-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--fmg-space-2) var(--fmg-space-1);
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--fmg-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fmg-text-muted);
+  border-bottom: 1px solid var(--fmg-border-subtle);
+  list-style: none;
+}
+
+.layer-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.layer-group > summary::before {
+  content: '\25B8';
+  margin-right: var(--fmg-space-2);
+  transition: transform var(--fmg-duration-fast) var(--fmg-ease-out);
+  display: inline-block;
+}
+
+.layer-group[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.layer-group-count {
+  font-size: var(--fmg-text-xs);
+  color: var(--fmg-text-muted);
+  font-weight: 400;
+  background: var(--fmg-surface-3);
+  padding: 1px 6px;
+  border-radius: var(--fmg-radius-full);
+}
+
+.layer-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 3px;
+  padding: var(--fmg-space-2) 0;
+}
+
+/* ==========================================================================
+   Inputs
+   ========================================================================== */
+
+.fmg-input {
+  background: var(--fmg-surface-0);
+  border: 1px solid var(--fmg-border-default);
+  border-radius: var(--fmg-radius-sm);
+  color: var(--fmg-text-primary);
+  padding: 5px 8px;
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-sm);
+  transition: border-color var(--fmg-duration-fast) var(--fmg-ease-out),
+              box-shadow var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.fmg-input:focus {
+  border-color: var(--fmg-accent);
+  box-shadow: 0 0 0 2px rgba(201, 145, 94, 0.2);
+  outline: none;
+}
+
+.fmg-select {
+  background: var(--fmg-surface-0);
+  border: 1px solid var(--fmg-border-default);
+  border-radius: var(--fmg-radius-sm);
+  color: var(--fmg-text-primary);
+  padding: 4px 6px;
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-sm);
+  cursor: pointer;
+}
+
+.fmg-select:focus {
+  border-color: var(--fmg-accent);
+  outline: none;
+}
+
+/* Range slider */
+.fmg-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: var(--fmg-surface-3);
+  border-radius: 2px;
+  border: none;
+  outline: none;
+}
+
+.fmg-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fmg-accent);
+  border: 2px solid var(--fmg-surface-1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  cursor: pointer;
+  transition: transform var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.fmg-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.fmg-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--fmg-accent);
+  border: 2px solid var(--fmg-surface-1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Cards & Panels
+   ========================================================================== */
+
+.fmg-card {
+  background: var(--fmg-surface-2);
+  border: 1px solid var(--fmg-border-subtle);
+  border-radius: var(--fmg-radius-md);
+  padding: var(--fmg-space-4);
+}
+
+.fmg-panel {
+  background: var(--fmg-surface-1);
+  border-right: 1px solid var(--fmg-border-subtle);
+  box-shadow: var(--fmg-shadow-md);
+}
+
+/* ==========================================================================
+   Section Headers (for tools panel)
+   ========================================================================== */
+
+.fmg-section-title {
+  font-size: var(--fmg-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fmg-text-muted);
+  padding: var(--fmg-space-2) 0;
+  border-bottom: 1px solid var(--fmg-border-subtle);
+  margin-bottom: var(--fmg-space-2);
+  margin-top: var(--fmg-space-3);
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes layerTogglePulse {
+  0%   { box-shadow: 0 0 0 0 var(--fmg-accent); }
+  70%  { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.just-toggled {
+  animation: layerTogglePulse 0.4s var(--fmg-ease-out);
+}
+
+.fmg-loading {
+  background: linear-gradient(90deg,
+    var(--fmg-surface-2) 25%,
+    var(--fmg-surface-3) 50%,
+    var(--fmg-surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* ==========================================================================
+   Command Palette
+   ========================================================================== */
+
+.fmg-command-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 20vh;
+}
+
+.palette-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.palette-dialog {
+  position: relative;
+  width: 480px;
+  max-width: 90vw;
+  background: var(--fmg-surface-1);
+  border: 1px solid var(--fmg-border-subtle);
+  border-radius: var(--fmg-radius-lg);
+  box-shadow: var(--fmg-shadow-lg), 0 0 0 1px rgba(255,255,255,0.05) inset;
+  overflow: hidden;
+  animation: fadeIn var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.palette-input {
+  width: 100%;
+  padding: var(--fmg-space-4);
+  background: var(--fmg-surface-0);
+  border: none;
+  border-bottom: 1px solid var(--fmg-border-subtle);
+  color: var(--fmg-text-primary);
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-md);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.palette-input::placeholder {
+  color: var(--fmg-text-muted);
+}
+
+.palette-results {
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: var(--fmg-space-1) 0;
+}
+
+.palette-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--fmg-space-2) var(--fmg-space-4);
+  cursor: pointer;
+  transition: background var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.palette-result:hover {
+  background: var(--fmg-surface-2);
+}
+
+.palette-result.selected {
+  background: var(--fmg-surface-2);
+  border-left: 2px solid var(--fmg-accent);
+  padding-left: calc(var(--fmg-space-4) - 2px);
+}
+
+.palette-result-label {
+  color: var(--fmg-text-primary);
+  font-size: var(--fmg-text-sm);
+}
+
+.palette-result-category {
+  color: var(--fmg-text-muted);
+  font-size: var(--fmg-text-xs);
+}
+
+.palette-result-shortcut {
+  color: var(--fmg-text-muted);
+  font-size: var(--fmg-text-xs);
+  background: var(--fmg-surface-2);
+  padding: 2px 6px;
+  border-radius: var(--fmg-radius-sm);
+  border: 1px solid var(--fmg-border-subtle);
+  font-family: var(--fmg-font-mono);
+}
+
+.palette-empty {
+  padding: var(--fmg-space-6) var(--fmg-space-4);
+  text-align: center;
+  color: var(--fmg-text-muted);
+  font-size: var(--fmg-text-sm);
+}
+
+/* ==========================================================================
+   Global Form Control Normalization
+   ========================================================================== */
+
+/* All dialog/panel inputs use token styling */
+.ui-dialog input[type="text"],
+.ui-dialog input[type="password"],
+.ui-dialog input[type="email"],
+.ui-dialog input[type="search"],
+.tabcontent input[type="text"],
+.tabcontent input[type="password"] {
+  background: var(--fmg-surface-0);
+  border: 1px solid var(--fmg-border-default);
+  border-radius: var(--fmg-radius-sm);
+  color: var(--fmg-text-primary);
+  padding: 4px var(--fmg-space-2);
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-xs);
+  transition: border-color var(--fmg-duration-fast) var(--fmg-ease-out),
+              box-shadow var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.ui-dialog input[type="text"]:focus,
+.ui-dialog input[type="password"]:focus,
+.tabcontent input[type="text"]:focus {
+  border-color: var(--fmg-accent);
+  box-shadow: 0 0 0 2px rgba(201, 145, 94, 0.15);
+  outline: none;
+}
+
+.ui-dialog select,
+.tabcontent select {
+  background: var(--fmg-surface-0);
+  border: 1px solid var(--fmg-border-default);
+  border-radius: var(--fmg-radius-sm);
+  color: var(--fmg-text-primary);
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-xs);
+}
+
+.ui-dialog select:focus,
+.tabcontent select:focus {
+  border-color: var(--fmg-accent);
+  outline: none;
+}
+
+/* Inline selects inside editor rows (transparent look) */
+div.states select {
+  background: transparent;
+  border: 0;
+  color: var(--fmg-text-primary);
+  font-size: var(--fmg-text-xs);
+}
+
+div.states input[type="text"],
+div.states input:not([type]) {
+  background: transparent;
+  border: 0;
+  color: var(--fmg-text-primary);
+  font-size: var(--fmg-text-xs);
+}
+
+div.states input:focus,
+div.states select:focus {
+  background: var(--fmg-surface-0);
+  border: 1px solid var(--fmg-accent);
+  border-radius: var(--fmg-radius-sm);
+  outline: none;
+}
+
+/* Number inputs in dialogs */
+.ui-dialog input[type="number"] {
+  background: var(--fmg-surface-0);
+  border: 1px solid var(--fmg-border-subtle);
+  border-radius: var(--fmg-radius-sm);
+  color: var(--fmg-text-primary);
+  padding: 2px var(--fmg-space-1);
+  font-size: var(--fmg-text-xs);
+  text-align: right;
+}
+
+.ui-dialog input[type="number"]:focus {
+  border-color: var(--fmg-accent);
+  outline: none;
+}
+
+/* Color inputs in dialogs */
+.ui-dialog input[type="color"] {
+  width: 24px;
+  height: 20px;
+  padding: 1px;
+  border: 1px solid var(--fmg-border-default);
+  border-radius: var(--fmg-radius-sm);
+  cursor: pointer;
+  transition: transform var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.ui-dialog input[type="color"]:hover {
+  transform: scale(1.1);
+  border-color: var(--fmg-accent);
+}
+
+/* ==========================================================================
+   Dialog Overrides (jQuery UI restyling)
+   ========================================================================== */
+
+.ui-dialog {
+  background: var(--fmg-surface-1) !important;
+  border: 1px solid var(--fmg-border-subtle) !important;
+  border-radius: var(--fmg-radius-lg) !important;
+  box-shadow: var(--fmg-shadow-lg) !important;
+  color: var(--fmg-text-primary);
+  font-family: var(--fmg-font-ui);
+  padding: 0 !important;
+}
+
+.ui-dialog .ui-dialog-titlebar {
+  background: var(--fmg-surface-2) !important;
+  border-bottom: 1px solid var(--fmg-border-subtle) !important;
+  border-radius: var(--fmg-radius-lg) var(--fmg-radius-lg) 0 0 !important;
+  color: var(--fmg-text-primary) !important;
+  font-family: var(--fmg-font-heading) !important;
+  padding: 8px 12px !important;
+}
+
+.ui-dialog .ui-dialog-title {
+  color: var(--fmg-text-primary) !important;
+}
+
+.ui-dialog .ui-dialog-titlebar-close {
+  background: transparent !important;
+  border: none !important;
+  color: var(--fmg-text-muted) !important;
+  border-radius: var(--fmg-radius-sm) !important;
+  transition: all var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.ui-dialog .ui-dialog-titlebar-close:hover {
+  background: var(--fmg-surface-3) !important;
+  color: var(--fmg-text-primary) !important;
+}
+
+.ui-dialog .ui-dialog-content {
+  color: var(--fmg-text-primary);
+  font-family: var(--fmg-font-ui);
+  background: var(--fmg-surface-1);
+}
+
+.ui-dialog .ui-dialog-buttonpane {
+  background: var(--fmg-surface-2) !important;
+  border-top: 1px solid var(--fmg-border-subtle) !important;
+  padding: 8px 12px !important;
+}
+
+.ui-dialog .ui-dialog-buttonpane .ui-button {
+  background: var(--fmg-surface-3) !important;
+  color: var(--fmg-text-primary) !important;
+  border: 1px solid var(--fmg-border-default) !important;
+  border-radius: var(--fmg-radius-sm) !important;
+  font-family: var(--fmg-font-ui) !important;
+  padding: 5px 14px !important;
+  transition: all var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+.ui-dialog .ui-dialog-buttonpane .ui-button:hover {
+  background: var(--fmg-surface-4) !important;
+}
+
+/* Dialog content areas */
+#dialogs {
+  background-color: var(--fmg-surface-1, var(--bg-dialogs));
+}
+
+.dialog {
+  font-family: var(--fmg-font-ui);
+  color: var(--fmg-text-primary);
+}
+
+/* Scrollbar styling for dialogs */
+.ui-dialog .ui-dialog-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ui-dialog .ui-dialog-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ui-dialog .ui-dialog-content::-webkit-scrollbar-thumb {
+  background: var(--fmg-surface-4);
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   Global Scrollbar Styling
+   ========================================================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fmg-surface-4) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--fmg-surface-4);
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--fmg-text-muted);
+}
+
+/* ==========================================================================
+   Micro-interactions & Polish (Phase 8)
+   ========================================================================== */
+
+/* Button press feedback */
+button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Focus ring system - consistent across all interactive elements */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--fmg-accent);
+  outline-offset: 2px;
+}
+
+/* Transition for all interactive elements */
+button,
+a,
+.sortable {
+  transition: all var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+/* Dialog open animation */
+.ui-dialog {
+  animation: dialogOpen var(--fmg-duration-normal) var(--fmg-ease-out);
+}
+
+@keyframes dialogOpen {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Status bar tooltip text */
+#tooltipText {
+  font-family: var(--fmg-font-ui);
+  font-size: var(--fmg-text-xs);
+  color: var(--fmg-text-secondary);
+}
+
+/* Sortable column header hover */
+.sortable:hover {
+  color: var(--fmg-accent);
+}
+
+/* Active/pressed button state in dialogs */
+.ui-dialog button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ==========================================================================
+   Editor Dialog Content Spacing Normalization (Phase 7)
+   ========================================================================== */
+
+/* Bottom toolbar in editors */
+.ui-dialog-buttonpane {
+  gap: var(--fmg-space-1);
+}
+
+/* Editor body padding */
+.ui-dialog-content .dialog {
+  padding: var(--fmg-space-2);
+}
+
+/* Table scroll container */
+.table {
+  max-height: 75vh;
+  max-width: 75vw;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Dialog inner content consistent row spacing */
+#burgBody > div > div,
+#riverBody > div,
+#routeBody > div,
+#lakeBody > div {
+  padding: var(--fmg-space-1);
+}
+
+/* Icon lock consistent sizing */
+i.icon-lock,
+i.icon-lock-open {
+  cursor: pointer;
+  color: var(--fmg-text-muted);
+  transition: color var(--fmg-duration-fast) var(--fmg-ease-out);
+}
+
+i.icon-lock:hover,
+i.icon-lock-open:hover {
+  color: var(--fmg-accent);
+}
+
+/* Consistent bottom bar for dialogs with sticked buttons */
+#sticked {
+  border-top: 1px solid var(--fmg-border-subtle);
+}
+
+/* ==========================================================================
+   Color Scheme & Diplomacy Special Badges
+   ========================================================================== */
+
+.matrix-table > table td.Ally {
+  background-color: rgba(107, 143, 113, 0.3);
+  color: var(--fmg-success);
+}
+
+.matrix-table > table td.Friendly {
+  background-color: rgba(107, 143, 113, 0.15);
+  color: var(--fmg-success);
+}
+
+.matrix-table > table td.Neutral {
+  background-color: var(--fmg-surface-3);
+  color: var(--fmg-text-secondary);
+}
+
+.matrix-table > table td.Enemy {
+  background-color: rgba(199, 93, 93, 0.25);
+  color: var(--fmg-error);
+}
+
+.matrix-table > table td.Suspicion {
+  background-color: rgba(199, 93, 93, 0.1);
+  color: var(--fmg-error);
+}
+
+.matrix-table > table td.Rival {
+  background-color: rgba(212, 168, 67, 0.2);
+  color: var(--fmg-warning);
+}
+
+.matrix-table > table td.Vassal {
+  background-color: rgba(93, 142, 199, 0.2);
+  color: var(--fmg-info);
+}
+
+.matrix-table > table td.Suzerain {
+  background-color: rgba(93, 142, 199, 0.35);
+  color: var(--fmg-info);
+}
+
+.matrix-table > table td.Unknown {
+  background-color: var(--fmg-surface-2);
+  color: var(--fmg-text-muted);
+}
+
+/* ==========================================================================
+   Loading Shimmer for Map Generation
+   ========================================================================== */
+
+#mapOverlay.loading {
+  background: linear-gradient(
+    90deg,
+    rgba(0,0,0,0.5) 25%,
+    rgba(201, 145, 94, 0.1) 50%,
+    rgba(0,0,0,0.5) 75%
+  );
+  background-size: 200% 100%;
+  animation: mapLoadingShimmer 2s infinite;
+}
+
+@keyframes mapLoadingShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}

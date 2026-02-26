@@ -1,0 +1,120 @@
+/* ==========================================================================
+   Fantasy Map Generator - Design Tokens
+   ========================================================================== */
+
+/* Font faces */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/Inter-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/Inter-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/Inter-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/DMSerifDisplay-Regular.woff2') format('woff2');
+}
+
+/* ==========================================================================
+   Design Tokens
+   ========================================================================== */
+
+:root {
+  /* Surface palette (dark mode) */
+  --fmg-surface-0: #1A1B1E;
+  --fmg-surface-1: #25262B;
+  --fmg-surface-2: #2C2E33;
+  --fmg-surface-3: #373A40;
+  --fmg-surface-4: #45464D;
+
+  /* Accent (warm gold) */
+  --fmg-accent: #C9915E;
+  --fmg-accent-hover: #D9A574;
+  --fmg-accent-active: #B87F4E;
+
+  /* Semantic */
+  --fmg-success: #6B8F71;
+  --fmg-warning: #D4A843;
+  --fmg-error: #C75D5D;
+  --fmg-info: #5D8EC7;
+
+  /* Text */
+  --fmg-text-primary: #E4E5E7;
+  --fmg-text-secondary: #9CA0A8;
+  --fmg-text-muted: #6B7080;
+
+  /* Borders */
+  --fmg-border-subtle: #333438;
+  --fmg-border-default: #45464D;
+
+  /* Spacing (4px base) */
+  --fmg-space-1: 4px;
+  --fmg-space-2: 8px;
+  --fmg-space-3: 12px;
+  --fmg-space-4: 16px;
+  --fmg-space-5: 20px;
+  --fmg-space-6: 24px;
+  --fmg-space-8: 32px;
+  --fmg-space-10: 40px;
+
+  /* Typography */
+  --fmg-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --fmg-font-heading: 'DM Serif Display', Georgia, serif;
+  --fmg-font-mono: Consolas, 'Courier New', monospace;
+
+  --fmg-text-xs: 11px;
+  --fmg-text-sm: 12px;
+  --fmg-text-base: 14px;
+  --fmg-text-md: 16px;
+  --fmg-text-lg: 18px;
+  --fmg-text-xl: 22px;
+  --fmg-text-2xl: 28px;
+
+  /* Radii */
+  --fmg-radius-sm: 4px;
+  --fmg-radius-md: 8px;
+  --fmg-radius-lg: 12px;
+  --fmg-radius-full: 9999px;
+
+  /* Transitions */
+  --fmg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fmg-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --fmg-duration-fast: 150ms;
+  --fmg-duration-normal: 250ms;
+  --fmg-duration-slow: 400ms;
+
+  /* Shadows */
+  --fmg-shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+  --fmg-shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --fmg-shadow-lg: 0 8px 24px rgba(0,0,0,0.5);
+
+  /* Glass morphism */
+  --fmg-glass-bg: rgba(26, 27, 30, 0.85);
+  --fmg-glass-border: rgba(255, 255, 255, 0.08);
+  --fmg-glass-blur: 12px;
+
+  /* Icon rail dimensions */
+  --fmg-rail-width: 40px;
+  --fmg-panel-width: 280px;
+  --fmg-status-bar-height: 28px;
+}

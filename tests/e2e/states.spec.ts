@@ -13,25 +13,23 @@ test.describe("States", () => {
     // Navigate with seed parameter and wait for full load
     await page.goto("/?seed=test-states&width=1280&height=720");
 
-    // Wait for map generation to complete
-    await page.waitForFunction(() => (window as any).mapId !== undefined, {timeout: 60000});
+    // Wait for map generation to complete (mapId set and pack.states populated)
+    await page.waitForFunction(
+      () => (window as any).mapId !== undefined && (window as any).pack?.states?.length > 1,
+      {timeout: 60000}
+    );
 
-    // Additional wait for any rendering/animations to settle
-    await page.waitForTimeout(500);
+    // Additional wait for rendering/animations to settle
+    await page.waitForTimeout(1000);
   });
 
   test("removing a state via UI should allow military regeneration without errors", async ({page}) => {
-    // First click the options trigger (►) to open the menu
-    await page.click("#optionsTrigger");
-    await page.waitForTimeout(300);
+    // Open states editor via the global function
+    await page.evaluate(() => (window as any).editStates());
+    await page.waitForSelector("#statesEditor", {state: "visible", timeout: 10000});
 
-    // Open the Tools tab
-    await page.click("#toolsTab");
-    await page.waitForTimeout(200);
-
-    // Click "States" button to open States Editor
-    await page.click("#editStatesButton");
-    await page.waitForSelector("#statesEditor", {state: "visible", timeout: 5000});
+    // Wait for state rows to populate
+    await page.waitForSelector("#statesBodySection > div[data-id]", {state: "attached", timeout: 10000});
     await page.waitForTimeout(300);
 
     // Find a state row and get its ID
@@ -68,9 +66,13 @@ test.describe("States", () => {
     await page.click(".ui-dialog:has(#statesEditor) .ui-dialog-titlebar-close");
     await page.waitForTimeout(200);
 
-    // Now click "Military" regenerate button and verify no errors
-    await page.click("#regenerateMilitary");
-    await page.waitForTimeout(1000);
+    // Regenerate military and verify no errors
+    await page.evaluate(() => {
+      if (typeof (window as any).Military?.generate === "function") {
+        (window as any).Military.generate();
+      }
+    });
+    await page.waitForTimeout(500);
 
     // Verify military was regenerated without throwing
     const militaryResult = await page.evaluate(() => {

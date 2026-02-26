@@ -308,6 +308,7 @@ async function generateMapOnLoad() {
   fitMapToScreen();
   focusOn(); // based on searchParams focus on point, cell or burg from MFCG
   toggleAssistant();
+  if (typeof updateStatusBar === "function") updateStatusBar();
 }
 
 // focus on coordinates, cell or burg provided in searchParams
@@ -458,6 +459,8 @@ function handleZoom(isScaleChanged, isPositionChanged) {
     drawScaleBar(scaleBar, scale);
     fitScaleBar(scaleBar, svgWidth, svgHeight);
   }
+
+  if (typeof updateStatusBar === "function") updateStatusBar();
 
   // zoom image converter overlay
   if (customization === 1) {

@@ -225,6 +225,7 @@ async function chatWithOpenAI({modelName, messages, tools, apiKey, baseUrl, onCo
     }
 
     // Process completed tool calls
+    const collectedToolCalls = [];
     if (onToolCall && Object.keys(toolCallBuffer).length > 0) {
       for (const idx in toolCallBuffer) {
         const tc = toolCallBuffer[idx];
@@ -236,12 +237,16 @@ async function chatWithOpenAI({modelName, messages, tools, apiKey, baseUrl, onCo
             arguments: tc.function.arguments // string, to be parsed by controller
           }
         };
+        collectedToolCalls.push(toolCall);
         await onToolCall(toolCall);
       }
     }
 
+    return {toolCalls: collectedToolCalls};
+
   } catch (err) {
     if (onError) onError(err);
+    return {toolCalls: []};
   } finally {
     if (onDone) onDone();
   }
@@ -293,6 +298,7 @@ async function chatWithAnthropic({modelName, messages, tools, apiKey, onContent,
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let currentToolCall = null;
+    const collectedToolCalls = [];
 
     while (true) {
       const {done, value} = await reader.read();
@@ -327,15 +333,17 @@ async function chatWithAnthropic({modelName, messages, tools, apiKey, onContent,
           }
           
           if (json.type === "content_block_stop" && currentToolCall) {
+            const tc = {
+              id: currentToolCall.id,
+              type: "function",
+              function: {
+                name: currentToolCall.name,
+                arguments: currentToolCall.args // JSON string
+              }
+            };
+            collectedToolCalls.push(tc);
             if (onToolCall) {
-              await onToolCall({
-                id: currentToolCall.id,
-                type: "function",
-                function: {
-                  name: currentToolCall.name,
-                  arguments: currentToolCall.args // JSON string
-                }
-              });
+              await onToolCall(tc);
             }
             currentToolCall = null;
           }
@@ -347,8 +355,11 @@ async function chatWithAnthropic({modelName, messages, tools, apiKey, onContent,
       buffer = lines.at(-1);
     }
 
+    return {toolCalls: collectedToolCalls};
+
   } catch (err) {
     if (onError) onError(err);
+    return {toolCalls: []};
   } finally {
     if (onDone) onDone();
   }
@@ -419,6 +430,8 @@ async function chatWithOllama({modelName, messages, tools, onContent, onToolCall
   const decoder = new TextDecoder("utf-8");
   let buffer = "";
   let accumulatedToolCalls = [];
+  let chunkCount = 0;
+  let contentLength = 0;
 
   try {
     while (true) {
@@ -435,10 +448,12 @@ async function chatWithOllama({modelName, messages, tools, onContent, onToolCall
         try {
           const parsed = JSON.parse(line);
           const message = parsed.message;
+          chunkCount++;
 
           if (message) {
             // Handle content
             if (message.content) {
+              contentLength += message.content.length;
               onContent(message.content);
             }
 
@@ -488,16 +503,17 @@ async function chatWithOllama({modelName, messages, tools, onContent, onToolCall
 async function chatWithAI({provider, modelName, apiKey, baseUrl, messages, tools, onContent, onToolCall, onError, onDone}) {
   const providerKey = provider || "ollama";
   
+  let result;
   if (providerKey === "openai") {
-    return chatWithOpenAI({modelName, messages, tools, apiKey, baseUrl, onContent, onToolCall, onError, onDone});
+    result = await chatWithOpenAI({modelName, messages, tools, apiKey, baseUrl, onContent, onToolCall, onError, onDone});
+  } else if (providerKey === "anthropic") {
+    result = await chatWithAnthropic({modelName, messages, tools, apiKey, onContent, onToolCall, onError, onDone});
+  } else {
+    // Default to Ollama
+    result = await chatWithOllama({modelName, messages, tools, onContent, onToolCall, onError, onDone});
   }
-  
-  if (providerKey === "anthropic") {
-    return chatWithAnthropic({modelName, messages, tools, apiKey, onContent, onToolCall, onError, onDone});
-  }
-  
-  // Default to Ollama
-  return chatWithOllama({modelName, messages, tools, onContent, onToolCall, onError, onDone});
+
+  return result;
 }
 
 function generateWithAi(defaultPrompt, onApply) {

@@ -80,7 +80,7 @@ class AiChatModule {
       providerContainer.style.display = "flex";
       providerContainer.style.flexDirection = "column";
       providerContainer.style.gap = "5px";
-      
+
       // Insert after the existing model selector but before clear button
       const modelSelect = byId("aiChatModel");
       if (modelSelect && modelSelect.parentNode) {
@@ -159,18 +159,22 @@ class AiChatModule {
   private updateProviderUI(): void {
     const providerSelect = byId("aiChatProvider") as HTMLSelectElement;
     const provider = providerSelect ? providerSelect.value : "ollama";
-    
+
     const ollamaRow = byId("aiChatOllamaModelRow");
     const modelInputRow = byId("aiChatModelInputRow");
     const apiKeyRow = byId("aiChatApiKeyRow");
     const baseUrlRow = byId("aiChatBaseUrlRow");
 
-    if (ollamaRow) ollamaRow.style.display = provider === "ollama" ? "block" : "none";
-    if (modelInputRow) modelInputRow.style.display = provider !== "ollama" ? "block" : "none";
-    if (apiKeyRow) apiKeyRow.style.display = provider !== "ollama" ? "block" : "none";
-    
+    if (ollamaRow)
+      ollamaRow.style.display = provider === "ollama" ? "block" : "none";
+    if (modelInputRow)
+      modelInputRow.style.display = provider !== "ollama" ? "block" : "none";
+    if (apiKeyRow)
+      apiKeyRow.style.display = provider !== "ollama" ? "block" : "none";
+
     // Base URL only for OpenAI (custom endpoints)
-    if (baseUrlRow) baseUrlRow.style.display = provider === "openai" ? "block" : "none";
+    if (baseUrlRow)
+      baseUrlRow.style.display = provider === "openai" ? "block" : "none";
 
     // Restore config values
     const config = chatController.getConfig();
@@ -242,7 +246,11 @@ class AiChatModule {
 
     // Restore saved model selection if available
     const config = chatController.getConfig();
-    if (config.provider === "ollama" && config.modelName && this.availableModels.some((m) => m.name === config.modelName)) {
+    if (
+      config.provider === "ollama" &&
+      config.modelName &&
+      this.availableModels.some((m) => m.name === config.modelName)
+    ) {
       modelSelect.value = config.modelName;
     } else if (this.availableModels.length > 0) {
       // Select first model and save it
@@ -256,11 +264,12 @@ class AiChatModule {
    */
   private setupEventHandlers(): void {
     const sendButton = byId("aiChatSend");
+    const cancelButton = byId("aiChatCancel");
     const promptInput = byId("aiChatPrompt") as HTMLTextAreaElement;
     const modelSelect = byId("aiChatModel") as HTMLSelectElement;
     const refreshModelsButton = byId("aiChatRefreshModels");
     const clearButton = byId("aiChatClear");
-    
+
     // New UI elements
     const providerSelect = byId("aiChatProvider") as HTMLSelectElement;
     const apiKeyInput = byId("aiChatApiKey") as HTMLInputElement;
@@ -268,24 +277,46 @@ class AiChatModule {
     const modelInput = byId("aiChatModelInput") as HTMLInputElement;
 
     if (sendButton) {
-      // Remove old listeners (not easily possible, assume fresh init or idempotent)
-      // Ideally we'd use .onclick = ... to replace, but strict event listeners are safer
-      // We'll just add new ones and rely on UI state
       const newBtn = sendButton.cloneNode(true);
-      if (sendButton.parentNode) sendButton.parentNode.replaceChild(newBtn, sendButton);
+      if (sendButton.parentNode)
+        sendButton.parentNode.replaceChild(newBtn, sendButton);
       newBtn.addEventListener("click", () => this.handleSend());
     }
 
+    if (cancelButton) {
+      const newCancelBtn = cancelButton.cloneNode(true);
+      if (cancelButton.parentNode)
+        cancelButton.parentNode.replaceChild(newCancelBtn, cancelButton);
+      newCancelBtn.addEventListener("click", () => this.cancel());
+    }
+
     if (promptInput) {
-      // Re-attaching logic for enter key
       const newInput = promptInput.cloneNode(true);
-      if (promptInput.parentNode) promptInput.parentNode.replaceChild(newInput, promptInput);
+      if (promptInput.parentNode)
+        promptInput.parentNode.replaceChild(newInput, promptInput);
       newInput.addEventListener("keydown", (e: Event) => {
         const ke = e as KeyboardEvent;
-        // Send on Enter (without Shift)
         if (ke.key === "Enter" && !ke.shiftKey) {
           ke.preventDefault();
           this.handleSend();
+        }
+      });
+    }
+
+    // Suggested prompt chips
+    const messagesContainer = byId("aiChatMessages");
+    if (messagesContainer) {
+      messagesContainer.addEventListener("click", (e: Event) => {
+        const target = e.target as HTMLElement;
+        if (target.classList.contains("ai-chat-suggestion")) {
+          const prompt = target.getAttribute("data-prompt");
+          if (prompt) {
+            const input = byId("aiChatPrompt") as HTMLTextAreaElement;
+            if (input) {
+              input.value = prompt;
+              input.focus();
+            }
+          }
         }
       });
     }
@@ -296,8 +327,7 @@ class AiChatModule {
         this.updateProviderUI();
         const provider = providerSelect.value;
         chatController.setConfig({ provider });
-        
-        // If switching to Ollama, refresh models
+
         if (provider === "ollama") {
           this.populateModelDropdown();
         }
@@ -309,7 +339,7 @@ class AiChatModule {
       chatController.setConfig({
         apiKey: apiKeyInput?.value,
         baseUrl: baseUrlInput?.value,
-        modelName: modelInput?.value
+        modelName: modelInput?.value,
       });
     };
 
@@ -337,6 +367,19 @@ class AiChatModule {
   }
 
   /**
+   * Show or hide the empty state hint.
+   */
+  private updateEmptyState(): void {
+    const empty = byId("aiChatEmpty");
+    if (!empty) return;
+    const messages = chatController.getMessages();
+    const hasMessages = messages.some(
+      (m) => m.role === "user" || m.role === "assistant",
+    );
+    empty.style.display = hasMessages ? "none" : "flex";
+  }
+
+  /**
    * Handle sending a message.
    */
   private async handleSend(): Promise<void> {
@@ -349,7 +392,7 @@ class AiChatModule {
     const config = chatController.getConfig();
     const providerSelect = byId("aiChatProvider") as HTMLSelectElement;
     const provider = providerSelect ? providerSelect.value : config.provider;
-    
+
     let modelName = config.modelName;
     if (provider === "ollama") {
       const modelSelect = byId("aiChatModel") as HTMLSelectElement;
@@ -369,7 +412,7 @@ class AiChatModule {
       provider,
       modelName,
       apiKey: (byId("aiChatApiKey") as HTMLInputElement)?.value,
-      baseUrl: (byId("aiChatBaseUrl") as HTMLInputElement)?.value
+      baseUrl: (byId("aiChatBaseUrl") as HTMLInputElement)?.value,
     });
 
     // Clear input
@@ -378,18 +421,24 @@ class AiChatModule {
     // Add user message to display
     this.appendMessage("user", userMessage);
 
-    // Create assistant message container for streaming
-    const assistantContainer = this.appendMessage("assistant", "");
-    const contentSpan = assistantContainer.querySelector(
-      ".chat-message-content",
-    );
-
-    // Disable send button
+    // Show typing indicator while waiting for first content
     this.setLoading(true);
+
+    // Create assistant message container for streaming (added once first token arrives)
+    let assistantContainer: HTMLElement | null = null;
+    let contentSpan: Element | null = null;
 
     try {
       await chatController.sendMessage(userMessage, {
         onContent: (content) => {
+          // Remove typing indicator and create message container on first token
+          if (!assistantContainer) {
+            this.setTypingIndicator(false);
+            assistantContainer = this.appendMessage("assistant", "");
+            contentSpan = assistantContainer.querySelector(
+              ".chat-message-content",
+            );
+          }
           if (contentSpan) {
             contentSpan.textContent += content;
             this.scrollToBottom();
@@ -402,9 +451,16 @@ class AiChatModule {
           this.showConfirmation(command, message);
         },
         onError: (error) => {
+          this.setTypingIndicator(false);
+          if (!assistantContainer) {
+            assistantContainer = this.appendMessage("assistant", "");
+            contentSpan = assistantContainer.querySelector(
+              ".chat-message-content",
+            );
+          }
           if (contentSpan) {
             contentSpan.textContent = `Error: ${error.message}`;
-            contentSpan.classList.add("error");
+            (contentSpan as HTMLElement).classList.add("error");
           }
           tip(error.message, true, "error");
         },
@@ -415,9 +471,14 @@ class AiChatModule {
       });
     } catch (error) {
       this.setLoading(false);
+      this.setTypingIndicator(false);
+      if (!assistantContainer) {
+        assistantContainer = this.appendMessage("assistant", "");
+        contentSpan = assistantContainer.querySelector(".chat-message-content");
+      }
       if (contentSpan && error instanceof Error) {
         contentSpan.textContent = `Error: ${error.message}`;
-        contentSpan.classList.add("error");
+        (contentSpan as HTMLElement).classList.add("error");
       }
     }
   }
@@ -434,6 +495,9 @@ class AiChatModule {
       const div = document.createElement("div");
       return div;
     }
+
+    // Hide empty state when first message is added
+    this.updateEmptyState();
 
     const messageDiv = document.createElement("div");
     messageDiv.className = `chat-message chat-message-${role}`;
@@ -452,6 +516,29 @@ class AiChatModule {
 
     this.scrollToBottom();
     return messageDiv;
+  }
+
+  /**
+   * Show or remove the typing indicator.
+   */
+  private setTypingIndicator(visible: boolean): void {
+    const messagesContainer = byId("aiChatMessages");
+    if (!messagesContainer) return;
+
+    const existing = messagesContainer.querySelector(".chat-typing-indicator");
+    if (visible && !existing) {
+      const indicator = document.createElement("div");
+      indicator.className = "chat-typing-indicator";
+      indicator.innerHTML = `
+        <span class="chat-typing-dot"></span>
+        <span class="chat-typing-dot"></span>
+        <span class="chat-typing-dot"></span>
+      `;
+      messagesContainer.appendChild(indicator);
+      this.scrollToBottom();
+    } else if (!visible && existing) {
+      existing.remove();
+    }
   }
 
   /**
@@ -546,7 +633,19 @@ class AiChatModule {
     const messagesContainer = byId("aiChatMessages");
     if (!messagesContainer) return;
 
-    messagesContainer.innerHTML = "";
+    // Re-inject empty state (it gets cleared on innerHTML = "")
+    messagesContainer.innerHTML = `
+      <div class="ai-chat-empty" id="aiChatEmpty" style="display:none">
+        <div class="ai-chat-empty-title">AI Map Assistant</div>
+        <div class="ai-chat-empty-subtitle">Ask me to modify your map using natural language</div>
+        <div class="ai-chat-suggestions">
+          <button class="ai-chat-suggestion" data-prompt="List all states on the map">List all states on the map</button>
+          <button class="ai-chat-suggestion" data-prompt="Add a city called Riverdale">Add a city called Riverdale</button>
+          <button class="ai-chat-suggestion" data-prompt="What are the largest burgs?">What are the largest burgs?</button>
+          <button class="ai-chat-suggestion" data-prompt="Rename the largest state to Arcadia">Rename the largest state to Arcadia</button>
+        </div>
+      </div>
+    `;
 
     const messages = chatController.getMessages();
     for (const msg of messages) {
@@ -554,6 +653,8 @@ class AiChatModule {
         this.appendMessage(msg.role, msg.content);
       }
     }
+
+    this.updateEmptyState();
   }
 
   /**
@@ -561,10 +662,7 @@ class AiChatModule {
    */
   clearChat(): void {
     chatController.clearHistory();
-    const messagesContainer = byId("aiChatMessages");
-    if (messagesContainer) {
-      messagesContainer.innerHTML = "";
-    }
+    this.renderMessages();
     tip("Chat history cleared", false, "info");
   }
 
@@ -573,16 +671,22 @@ class AiChatModule {
    */
   private setLoading(loading: boolean): void {
     const sendButton = byId("aiChatSend") as HTMLButtonElement;
+    const cancelButton = byId("aiChatCancel") as HTMLButtonElement;
     const promptInput = byId("aiChatPrompt") as HTMLTextAreaElement;
 
     if (sendButton) {
       sendButton.disabled = loading;
-      sendButton.classList.toggle("loading", loading);
+    }
+
+    if (cancelButton) {
+      cancelButton.classList.toggle("visible", loading);
     }
 
     if (promptInput) {
       promptInput.disabled = loading;
     }
+
+    this.setTypingIndicator(loading);
   }
 
   /**
@@ -610,7 +714,7 @@ class AiChatModule {
       classes: { "ui-dialog": "ai-chat-dialog" },
       open: () => {
         this.scrollToBottom();
-        
+
         // Restore config
         const config = chatController.getConfig();
         const providerSelect = byId("aiChatProvider") as HTMLSelectElement;

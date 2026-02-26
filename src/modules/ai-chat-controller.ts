@@ -12,10 +12,10 @@ import {
   getCommand,
   getToolDefinitions,
 } from "./ai-chat-commands";
-import { 
-  detectIntent, 
-  getSystemPrompt, 
-  getToolsForIntent 
+import {
+  detectIntent,
+  getSystemPrompt,
+  getToolsForIntent,
 } from "./ai-chat-context";
 import type {
   ChatConfig,
@@ -69,10 +69,11 @@ export class ChatController {
         provider: "ollama",
       };
     }
-    
+
     // Legacy fallback
     if (!this.config.modelName) {
-      this.config.modelName = localStorage.getItem("fmg-ai-chat-model") || "llama3.1";
+      this.config.modelName =
+        localStorage.getItem("fmg-ai-chat-model") || "llama3.1";
     }
 
     this.loadHistory();
@@ -112,17 +113,31 @@ export class ChatController {
    */
   getModelProfile(): ModelProfile {
     const name = this.config.modelName.toLowerCase();
-    
+
     // Large models (70B+)
-    if (name.includes("70b") || name.includes("72b") || name.includes("llama3.1:405b") || name.includes("claude-3-opus") || name.includes("gpt-4")) {
+    if (
+      name.includes("70b") ||
+      name.includes("72b") ||
+      name.includes("llama3.1:405b") ||
+      name.includes("claude-3-opus") ||
+      name.includes("gpt-4")
+    ) {
       return "large";
     }
-    
+
     // Medium models (13B-34B)
-    if (name.includes("13b") || name.includes("14b") || name.includes("32b") || name.includes("34b") || name.includes("mixtral") || name.includes("gpt-3.5") || name.includes("claude-3-sonnet")) {
+    if (
+      name.includes("13b") ||
+      name.includes("14b") ||
+      name.includes("32b") ||
+      name.includes("34b") ||
+      name.includes("mixtral") ||
+      name.includes("gpt-3.5") ||
+      name.includes("claude-3-sonnet")
+    ) {
       return "medium";
     }
-    
+
     // Small models (7B-8B) - default for local
     return "small";
   }
@@ -223,7 +238,7 @@ export class ChatController {
     // Detect intent and profile
     const intent: UserIntent = detectIntent(userMessage);
     const profile = this.getModelProfile();
-    
+
     // Build messages for API
     const systemPrompt = getSystemPrompt(intent, profile);
     const apiMessages: Array<{ role: string; content: string }> = [
@@ -234,16 +249,21 @@ export class ChatController {
     // Filter tools based on intent/profile
     const recommendedTools = getToolsForIntent(intent);
     const allToolDefs = getToolDefinitions();
-    
-    const tools = recommendedTools.length > 0 
-      ? allToolDefs.filter(t => recommendedTools.includes(t.function.name))
-      : allToolDefs;
+
+    const tools =
+      recommendedTools.length > 0
+        ? allToolDefs.filter((t) => recommendedTools.includes(t.function.name))
+        : allToolDefs;
 
     let fullResponse = "";
-    // const toolCallsExecuted: Array<{ name: string; result: CommandResult }> = [];
+    const toolResults: Array<{ name: string; callId: string; result: string }> =
+      [];
+
+    /** Maximum tool-calling rounds to prevent infinite loops */
+    const MAX_TOOL_ROUNDS = 5;
 
     try {
-      // Handle tool calls
+      // Handle tool calls — track results for the feedback loop
       const handleToolCall = async (toolCall: ToolCall): Promise<string> => {
         const functionName = toolCall.function.name;
         let params: Record<string, unknown> = {};
@@ -256,59 +276,134 @@ export class ChatController {
             params = args as Record<string, unknown>;
           }
         } catch {
-          return JSON.stringify({ error: "Failed to parse tool arguments" });
+          const errorResult = JSON.stringify({
+            error: "Failed to parse tool arguments",
+          });
+          toolResults.push({
+            name: functionName,
+            callId: toolCall.id,
+            result: errorResult,
+          });
+          return errorResult;
         }
 
         const command = getCommand(functionName);
         if (!command) {
           // Try fuzzy matching command name
           const allCmds = getAllCommands();
-          const match = allCmds.find(c => 
-            c.name.toLowerCase() === functionName.toLowerCase() || 
-            functionName.toLowerCase().includes(c.name.toLowerCase())
+          const match = allCmds.find(
+            (c) =>
+              c.name.toLowerCase() === functionName.toLowerCase() ||
+              functionName.toLowerCase().includes(c.name.toLowerCase()),
           );
-          
+
           if (match) {
-            return await this.executeWithRetry(match.name, params, callbacks);
+            const resultStr = await this.executeWithRetry(
+              match.name,
+              params,
+              callbacks,
+            );
+            toolResults.push({
+              name: match.name,
+              callId: toolCall.id,
+              result: resultStr,
+            });
+            return resultStr;
           }
-          
-          return JSON.stringify({ error: `Unknown command: ${functionName}` });
+
+          const errorResult = JSON.stringify({
+            error: `Unknown command: ${functionName}`,
+          });
+          toolResults.push({
+            name: functionName,
+            callId: toolCall.id,
+            result: errorResult,
+          });
+          return errorResult;
         }
 
-        return await this.executeWithRetry(functionName, params, callbacks);
+        const resultStr = await this.executeWithRetry(
+          functionName,
+          params,
+          callbacks,
+        );
+        toolResults.push({
+          name: functionName,
+          callId: toolCall.id,
+          result: resultStr,
+        });
+        return resultStr;
       };
 
-      // Make the API call using the generic provider function
-      const result = await chatWithAI({
-        provider: this.config.provider,
-        modelName: this.config.modelName,
-        apiKey: this.config.apiKey,
-        baseUrl: this.config.baseUrl,
-        messages: apiMessages,
-        tools,
-        onContent: (content) => {
-          fullResponse += content;
-          callbacks.onContent(content);
-        },
-        onToolCall: handleToolCall,
-        onError: callbacks.onError,
-        onDone: () => {
-          // Don't call onDone here, we do it after processing
-        },
-      });
+      // --- Tool-calling loop: call LLM, execute tools, feed results back ---
+      let round = 0;
+      let currentMessages = apiMessages;
+      let anyNativeToolCalls = false;
 
-      // If no native tool calls, try JSON fallback parsing
-      if (result.toolCalls.length === 0 && fullResponse) {
-        const parsedCommands = this.parseJsonCommands(fullResponse);
+      while (round < MAX_TOOL_ROUNDS) {
+        round++;
+        toolResults.length = 0; // Reset for this round
 
-        for (const cmd of parsedCommands) {
-          const command = getCommand(cmd.name);
-          const validCmd = command || getAllCommands().find(c => c.name.toLowerCase() === cmd.name.toLowerCase());
-          
-          if (!validCmd) continue;
+        const result = await chatWithAI({
+          provider: this.config.provider,
+          modelName: this.config.modelName,
+          apiKey: this.config.apiKey,
+          baseUrl: this.config.baseUrl,
+          messages: currentMessages,
+          tools: round < MAX_TOOL_ROUNDS ? tools : undefined, // No tools on last round to force text
+          onContent: (content) => {
+            fullResponse += content;
+            callbacks.onContent(content);
+          },
+          onToolCall: handleToolCall,
+          onError: callbacks.onError,
+          onDone: () => {
+            // Don't call onDone here, we do it after all rounds
+          },
+        });
 
-          await this.executeWithRetry(validCmd.name, cmd.params, callbacks);
+        // Safely get tool call count (handle undefined result for OpenAI/Anthropic)
+        const nativeToolCalls = result?.toolCalls?.length ?? 0;
+        if (nativeToolCalls > 0) anyNativeToolCalls = true;
+
+        // If no tool calls were made this round, we're done (LLM gave a text response)
+        if (toolResults.length === 0) {
+          // Check for JSON fallback parsing (models without native tool calling)
+          if (!anyNativeToolCalls && fullResponse) {
+            const parsedCommands = this.parseJsonCommands(fullResponse);
+            if (parsedCommands.length > 0) {
+              for (const cmd of parsedCommands) {
+                const command = getCommand(cmd.name);
+                const validCmd =
+                  command ||
+                  getAllCommands().find(
+                    (c) => c.name.toLowerCase() === cmd.name.toLowerCase(),
+                  );
+                if (!validCmd) continue;
+                await this.executeWithRetry(
+                  validCmd.name,
+                  cmd.params,
+                  callbacks,
+                );
+              }
+            }
+          }
+          break; // Done — LLM responded with text
         }
+
+        // Tool calls were made — feed results back to LLM for next round
+        // Format varies by provider
+        const provider = this.config.provider || "ollama";
+        const followUpMsgs = this.buildToolResultMessages(
+          provider,
+          toolResults,
+        );
+
+        // Update messages for next round
+        currentMessages = [
+          ...currentMessages,
+          ...(followUpMsgs as Array<{ role: string; content: string }>),
+        ];
       }
 
       // Add assistant response to history
@@ -341,7 +436,7 @@ export class ChatController {
     callbacks: {
       onCommandExecuted?: (result: CommandResult) => void;
       onConfirmationNeeded?: (command: ParsedCommand, message: string) => void;
-    }
+    },
   ): Promise<string> {
     const command = getCommand(name);
     if (!command) return JSON.stringify({ error: `Command ${name} not found` });
@@ -376,7 +471,10 @@ export class ChatController {
   /**
    * Attempt to fix parameters by matching incorrect keys to expected ones.
    */
-  private fuzzyMatchParams(commandName: string, params: Record<string, unknown>): Record<string, unknown> | null {
+  private fuzzyMatchParams(
+    commandName: string,
+    params: Record<string, unknown>,
+  ): Record<string, unknown> | null {
     const command = getCommand(commandName);
     if (!command) return null;
 
@@ -389,7 +487,9 @@ export class ChatController {
       if (expectedKeys.includes(key)) continue;
 
       // Case insensitive match
-      const caseMatch = expectedKeys.find(k => k.toLowerCase() === key.toLowerCase());
+      const caseMatch = expectedKeys.find(
+        (k) => k.toLowerCase() === key.toLowerCase(),
+      );
       if (caseMatch) {
         newParams[caseMatch] = params[key];
         delete newParams[key];
@@ -398,12 +498,15 @@ export class ChatController {
       }
 
       // Partial match
-      const partialMatch = expectedKeys.find(k => key.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(key.toLowerCase()));
+      const partialMatch = expectedKeys.find(
+        (k) =>
+          key.toLowerCase().includes(k.toLowerCase()) ||
+          k.toLowerCase().includes(key.toLowerCase()),
+      );
       if (partialMatch) {
         newParams[partialMatch] = params[key];
         delete newParams[key];
         changed = true;
-        continue;
       }
     }
 
@@ -420,6 +523,85 @@ export class ChatController {
   }
 
   /**
+   * Build follow-up messages containing tool results, formatted for the given provider.
+   * Each provider expects a different message structure for tool result feedback.
+   */
+  private buildToolResultMessages(
+    provider: string,
+    results: Array<{ name: string; callId: string; result: string }>,
+  ): Array<Record<string, unknown>> {
+    const getResultContent = (tr: { result: string }): string => {
+      try {
+        const parsed = JSON.parse(tr.result);
+        return parsed.message || tr.result;
+      } catch {
+        return tr.result;
+      }
+    };
+
+    if (provider === "ollama") {
+      // Ollama format: arguments must be an OBJECT, no id/type fields, no tool_call_id
+      const assistantMsg: Record<string, unknown> = {
+        role: "assistant",
+        content: "",
+        tool_calls: results.map((tr) => ({
+          function: { name: tr.name, arguments: {} },
+        })),
+      };
+
+      const toolMsgs = results.map((tr) => ({
+        role: "tool",
+        content: getResultContent(tr),
+      }));
+
+      return [assistantMsg, ...toolMsgs];
+    }
+
+    if (provider === "anthropic") {
+      // Anthropic format: tool_use blocks in assistant, tool_result blocks in user
+      const assistantMsg: Record<string, unknown> = {
+        role: "assistant",
+        content: results.map((tr) => ({
+          type: "tool_use",
+          id: tr.callId,
+          name: tr.name,
+          input: {},
+        })),
+      };
+
+      const userMsg: Record<string, unknown> = {
+        role: "user",
+        content: results.map((tr) => ({
+          type: "tool_result",
+          tool_use_id: tr.callId,
+          content: getResultContent(tr),
+        })),
+      };
+
+      return [assistantMsg, userMsg];
+    }
+
+    // OpenAI format (default): arguments as JSON string, tool_call_id required
+    const assistantMsg: Record<string, unknown> = {
+      role: "assistant",
+      content: null,
+      tool_calls: results.map((tr) => ({
+        id: tr.callId,
+        type: "function",
+        function: { name: tr.name, arguments: "{}" },
+      })),
+    };
+
+    const toolMsgs = results.map((tr) => ({
+      role: "tool",
+      tool_call_id: tr.callId,
+      content: getResultContent(tr),
+    }));
+
+    return [assistantMsg, ...toolMsgs];
+  }
+
+  /**
    * Parse JSON commands from response text (fallback for models without tool calling).
    */
   private parseJsonCommands(text: string): ParsedCommand[] {
@@ -428,7 +610,7 @@ export class ChatController {
     const tryParse = (str: string): any => {
       try {
         let clean = str.trim();
-        clean = clean.replace(/,(\s*[}\]])/g, '$1');
+        clean = clean.replace(/,(\s*[}\]])/g, "$1");
         clean = clean.replace(/'/g, '"');
         return JSON.parse(clean);
       } catch {
@@ -461,7 +643,8 @@ export class ChatController {
       }
     }
 
-    const singleCommandPattern = /\{"name":\s*"(\w+)"(?:,\s*"params":\s*(\{[^}]*\}))?\}/g;
+    const singleCommandPattern =
+      /\{"name":\s*"(\w+)"(?:,\s*"params":\s*(\{[^}]*\}))?\}/g;
     while ((match = singleCommandPattern.exec(text)) !== null) {
       const name = match[1];
       const params = match[2] ? tryParse(match[2]) : {};

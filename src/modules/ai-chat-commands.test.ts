@@ -62,19 +62,21 @@ describe("ai-chat-commands", () => {
 
     // Mock DOM elements
     const mockElements: Record<string, any> = {
-      "templateInput": { value: "" },
-      "statesNumber": { value: "" },
-      "culturesInput": { value: "" },
-      "culturesSet": { value: "" },
-      "religionsNumber": { value: "" },
-      "precInput": { value: "" },
-      "optionsSeed": { value: "" },
-      "statesHalo": { style: { display: "none" } },
+      templateInput: { value: "" },
+      statesNumber: { value: "" },
+      culturesInput: { value: "" },
+      culturesSet: { value: "" },
+      religionsNumber: { value: "" },
+      precInput: { value: "" },
+      optionsSeed: { value: "" },
+      statesHalo: { style: { display: "none" } },
     };
 
     globalThis.document = {
       querySelector: vi.fn().mockReturnValue(null),
-      getElementById: vi.fn().mockImplementation((id) => mockElements[id] || null),
+      getElementById: vi
+        .fn()
+        .mockImplementation((id) => mockElements[id] || null),
     } as any;
 
     // Mock options
@@ -84,7 +86,7 @@ describe("ai-chat-commands", () => {
     globalThis.biomesData = {
       i: [0, 1, 2],
       name: ["Marine", "Grassland", "Forest"],
-      color: ["#000", "#0f0", "#050"]
+      color: ["#000", "#0f0", "#050"],
     } as any;
   });
 
@@ -210,7 +212,9 @@ describe("ai-chat-commands", () => {
 
     it("should catch and wrap execution errors", async () => {
       // Make regenerateMap throw
-      globalThis.regenerateMap = vi.fn().mockRejectedValue(new Error("Generation failed"));
+      globalThis.regenerateMap = vi
+        .fn()
+        .mockRejectedValue(new Error("Generation failed"));
       const result = await executeCommand("newMap", {});
       expect(result.success).toBe(false);
       expect(result.message).toContain("Command failed");
@@ -236,7 +240,7 @@ describe("ai-chat-commands", () => {
         statesNumber: 10,
         culturesSet: "highFantasy",
         temperatureEquator: 30,
-        seed: "new-seed"
+        seed: "new-seed",
       });
 
       expect(result.success).toBe(true);
@@ -250,7 +254,9 @@ describe("ai-chat-commands", () => {
       await executeCommand("configureAndGenerate", {
         statesNumber: 100,
       });
-      const statesInput = document.getElementById("statesNumber") as HTMLInputElement;
+      const statesInput = document.getElementById(
+        "statesNumber",
+      ) as HTMLInputElement;
       expect(statesInput.value).toBe("30");
     });
 
@@ -258,7 +264,9 @@ describe("ai-chat-commands", () => {
       await executeCommand("configureAndGenerate", {
         statesNumber: 1,
       });
-      const statesInput = document.getElementById("statesNumber") as HTMLInputElement;
+      const statesInput = document.getElementById(
+        "statesNumber",
+      ) as HTMLInputElement;
       expect(statesInput.value).toBe("2");
     });
 
@@ -294,7 +302,9 @@ describe("ai-chat-commands", () => {
       await executeCommand("configureAndGenerate", {
         culturesInput: 50,
       });
-      const input = document.getElementById("culturesInput") as HTMLInputElement;
+      const input = document.getElementById(
+        "culturesInput",
+      ) as HTMLInputElement;
       expect(input.value).toBe("30");
     });
 
@@ -302,7 +312,9 @@ describe("ai-chat-commands", () => {
       await executeCommand("configureAndGenerate", {
         culturesInput: 1,
       });
-      const input = document.getElementById("culturesInput") as HTMLInputElement;
+      const input = document.getElementById(
+        "culturesInput",
+      ) as HTMLInputElement;
       expect(input.value).toBe("5");
     });
 
@@ -310,7 +322,9 @@ describe("ai-chat-commands", () => {
       await executeCommand("configureAndGenerate", {
         religionsNumber: 20,
       });
-      const input = document.getElementById("religionsNumber") as HTMLInputElement;
+      const input = document.getElementById(
+        "religionsNumber",
+      ) as HTMLInputElement;
       expect(input.value).toBe("10");
     });
 
@@ -318,7 +332,9 @@ describe("ai-chat-commands", () => {
       await executeCommand("configureAndGenerate", {
         religionsNumber: 1,
       });
-      const input = document.getElementById("religionsNumber") as HTMLInputElement;
+      const input = document.getElementById(
+        "religionsNumber",
+      ) as HTMLInputElement;
       expect(input.value).toBe("2");
     });
 
@@ -338,12 +354,11 @@ describe("ai-chat-commands", () => {
       expect(input.value).toBe("5");
     });
 
-    it("should set seed value", async () => {
+    it("should pass seed to regenerateMap", async () => {
       await executeCommand("configureAndGenerate", {
         seed: "test-seed-123",
       });
-      const input = document.getElementById("optionsSeed") as HTMLInputElement;
-      expect(input.value).toBe("test-seed-123");
+      expect(regenerateMap).toHaveBeenCalledWith({ seed: "test-seed-123" });
     });
 
     it("should return stats and spatial data on success", async () => {
@@ -422,18 +437,25 @@ describe("ai-chat-commands", () => {
 
   describe("findRegion", () => {
     it("should find region matching description", async () => {
-      pack.cells.p = [[100, 100], [500, 500]] as any;
+      pack.cells.p = [
+        [100, 100],
+        [500, 500],
+      ] as any;
       pack.cells.h = new Uint8Array([20, 20]);
       pack.cells.i = [0, 1];
 
-      const result = await executeCommand("findRegion", { description: "north" });
+      const result = await executeCommand("findRegion", {
+        description: "north",
+      });
       expect(result.success).toBe(true);
       expect(result.data).toHaveProperty("x");
       expect(result.data).toHaveProperty("y");
     });
 
     it("should return error if not found", async () => {
-      const result = await executeCommand("findRegion", { description: "impossible place" });
+      const result = await executeCommand("findRegion", {
+        description: "impossible place",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -455,7 +477,10 @@ describe("ai-chat-commands", () => {
 
   describe("setStateColor", () => {
     it("should set state color and redraw", async () => {
-      const result = await executeCommand("setStateColor", { stateId: 1, color: "#ff0000" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "#ff0000",
+      });
       expect(result.success).toBe(true);
       expect(pack.states[1].color).toBe("#ff0000");
       expect(drawStates).toHaveBeenCalled();
@@ -465,19 +490,28 @@ describe("ai-chat-commands", () => {
 
     it("should reject locked state", async () => {
       pack.states[1].lock = true;
-      const result = await executeCommand("setStateColor", { stateId: 1, color: "#ff0000" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "#ff0000",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("locked");
     });
 
     it("should reject invalid stateId", async () => {
-      const result = await executeCommand("setStateColor", { stateId: 99, color: "#ff0000" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 99,
+        color: "#ff0000",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not found");
     });
 
     it("should reject stateId 0 (Neutrals)", async () => {
-      const result = await executeCommand("setStateColor", { stateId: 0, color: "#ff0000" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 0,
+        color: "#ff0000",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -488,7 +522,10 @@ describe("ai-chat-commands", () => {
     });
 
     it("should update statesHalo display", async () => {
-      const result = await executeCommand("setStateColor", { stateId: 1, color: "#ff0000" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "#ff0000",
+      });
       expect(result.success).toBe(true);
       const halo = document.getElementById("statesHalo") as any;
       expect(halo.style.display).toBe("block");
@@ -496,7 +533,10 @@ describe("ai-chat-commands", () => {
 
     it("should reject removed state", async () => {
       pack.states[1].removed = true;
-      const result = await executeCommand("setStateColor", { stateId: 1, color: "#ff0000" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "#ff0000",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not found");
     });
@@ -504,26 +544,38 @@ describe("ai-chat-commands", () => {
 
   describe("setStateForm", () => {
     it("should set state form", async () => {
-      const result = await executeCommand("setStateForm", { stateId: 1, formName: "Empire" });
+      const result = await executeCommand("setStateForm", {
+        stateId: 1,
+        formName: "Empire",
+      });
       expect(result.success).toBe(true);
       expect(pack.states[1].form).toBe("Empire");
       expect(pack.states[1].formName).toBe("Empire");
     });
 
     it("should update state labels", async () => {
-      await executeCommand("setStateForm", { stateId: 1, formName: "Republic" });
+      await executeCommand("setStateForm", {
+        stateId: 1,
+        formName: "Republic",
+      });
       expect(BurgsAndStates.drawStateLabels).toHaveBeenCalled();
     });
 
     it("should reject locked state", async () => {
       pack.states[1].lock = true;
-      const result = await executeCommand("setStateForm", { stateId: 1, formName: "Empire" });
+      const result = await executeCommand("setStateForm", {
+        stateId: 1,
+        formName: "Empire",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("locked");
     });
 
     it("should reject invalid stateId", async () => {
-      const result = await executeCommand("setStateForm", { stateId: 99, formName: "Empire" });
+      const result = await executeCommand("setStateForm", {
+        stateId: 99,
+        formName: "Empire",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -534,7 +586,10 @@ describe("ai-chat-commands", () => {
     });
 
     it("should include old form in success message", async () => {
-      const result = await executeCommand("setStateForm", { stateId: 1, formName: "Empire" });
+      const result = await executeCommand("setStateForm", {
+        stateId: 1,
+        formName: "Empire",
+      });
       expect(result.message).toContain("Monarchy");
       expect(result.message).toContain("Empire");
     });
@@ -542,26 +597,38 @@ describe("ai-chat-commands", () => {
 
   describe("renameCulture", () => {
     it("should rename culture", async () => {
-      const result = await executeCommand("renameCulture", { cultureId: 1, newName: "NewCulture" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 1,
+        newName: "NewCulture",
+      });
       expect(result.success).toBe(true);
       expect(pack.cultures[1].name).toBe("NewCulture");
     });
 
     it("should reject locked culture", async () => {
       pack.cultures[1].lock = true;
-      const result = await executeCommand("renameCulture", { cultureId: 1, newName: "NewCulture" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 1,
+        newName: "NewCulture",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("locked");
     });
 
     it("should reject invalid cultureId", async () => {
-      const result = await executeCommand("renameCulture", { cultureId: 99, newName: "NewCulture" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 99,
+        newName: "NewCulture",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not found");
     });
 
     it("should reject cultureId 0 (Wildlands)", async () => {
-      const result = await executeCommand("renameCulture", { cultureId: 0, newName: "NewCulture" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 0,
+        newName: "NewCulture",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -572,45 +639,66 @@ describe("ai-chat-commands", () => {
     });
 
     it("should reject empty newName", async () => {
-      const result = await executeCommand("renameCulture", { cultureId: 1, newName: "" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 1,
+        newName: "",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should include old name in success message", async () => {
-      const result = await executeCommand("renameCulture", { cultureId: 1, newName: "NewCulture" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 1,
+        newName: "NewCulture",
+      });
       expect(result.message).toContain("Testian");
       expect(result.message).toContain("NewCulture");
     });
 
     it("should reject removed culture", async () => {
       pack.cultures[1].removed = true;
-      const result = await executeCommand("renameCulture", { cultureId: 1, newName: "NewCulture" });
+      const result = await executeCommand("renameCulture", {
+        cultureId: 1,
+        newName: "NewCulture",
+      });
       expect(result.success).toBe(false);
     });
   });
 
   describe("renameReligion", () => {
     it("should rename religion", async () => {
-      const result = await executeCommand("renameReligion", { religionId: 1, newName: "NewFaith" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 1,
+        newName: "NewFaith",
+      });
       expect(result.success).toBe(true);
       expect(pack.religions[1].name).toBe("NewFaith");
     });
 
     it("should reject locked religion", async () => {
       pack.religions[1].lock = true;
-      const result = await executeCommand("renameReligion", { religionId: 1, newName: "NewFaith" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 1,
+        newName: "NewFaith",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("locked");
     });
 
     it("should reject invalid religionId", async () => {
-      const result = await executeCommand("renameReligion", { religionId: 99, newName: "NewFaith" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 99,
+        newName: "NewFaith",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not found");
     });
 
     it("should reject religionId 0 (placeholder)", async () => {
-      const result = await executeCommand("renameReligion", { religionId: 0, newName: "NewFaith" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 0,
+        newName: "NewFaith",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -621,19 +709,28 @@ describe("ai-chat-commands", () => {
     });
 
     it("should reject empty newName", async () => {
-      const result = await executeCommand("renameReligion", { religionId: 1, newName: "" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 1,
+        newName: "",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should include old name in success message", async () => {
-      const result = await executeCommand("renameReligion", { religionId: 1, newName: "NewFaith" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 1,
+        newName: "NewFaith",
+      });
       expect(result.message).toContain("Test Faith");
       expect(result.message).toContain("NewFaith");
     });
 
     it("should reject removed religion", async () => {
       pack.religions[1].removed = true;
-      const result = await executeCommand("renameReligion", { religionId: 1, newName: "NewFaith" });
+      const result = await executeCommand("renameReligion", {
+        religionId: 1,
+        newName: "NewFaith",
+      });
       expect(result.success).toBe(false);
     });
   });
@@ -645,14 +742,18 @@ describe("ai-chat-commands", () => {
   describe("getEntityList", () => {
     describe("states", () => {
       it("should list states", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "states" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "states",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("States");
         expect(result.message).toContain("Test Kingdom");
       });
 
       it("should show state details", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "states" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "states",
+        });
         expect(result.message).toContain("form=Monarchy");
         expect(result.message).toContain("capital=Test City");
         expect(result.message).toContain("culture=Testian");
@@ -661,13 +762,17 @@ describe("ai-chat-commands", () => {
 
       it("should show locked indicator", async () => {
         pack.states[1].lock = true;
-        const result = await executeCommand("getEntityList", { entityType: "states" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "states",
+        });
         expect(result.message).toContain("[LOCKED]");
       });
 
       it("should show empty message when no states", async () => {
         pack.states = [{ i: 0, name: "Neutrals" } as any];
-        const result = await executeCommand("getEntityList", { entityType: "states" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "states",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No states found");
       });
@@ -675,33 +780,43 @@ describe("ai-chat-commands", () => {
 
     describe("burgs", () => {
       it("should list burgs", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "burgs" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "burgs",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Burgs");
         expect(result.message).toContain("Test City");
       });
 
       it("should show burg details", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "burgs" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "burgs",
+        });
         expect(result.message).toContain("state=Test Kingdom");
         expect(result.message).toContain("CAPITAL");
       });
 
       it("should show PORT flag for port burgs", async () => {
         pack.burgs[1].port = 1;
-        const result = await executeCommand("getEntityList", { entityType: "burgs" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "burgs",
+        });
         expect(result.message).toContain("PORT");
       });
 
       it("should show locked indicator", async () => {
         pack.burgs[1].lock = true;
-        const result = await executeCommand("getEntityList", { entityType: "burgs" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "burgs",
+        });
         expect(result.message).toContain("[LOCKED]");
       });
 
       it("should show empty message when no burgs", async () => {
         pack.burgs = [{ i: 0 } as any];
-        const result = await executeCommand("getEntityList", { entityType: "burgs" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "burgs",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No burgs found");
       });
@@ -709,21 +824,27 @@ describe("ai-chat-commands", () => {
 
     describe("cultures", () => {
       it("should list cultures", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "cultures" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "cultures",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Cultures");
         expect(result.message).toContain("Testian");
       });
 
       it("should show culture details", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "cultures" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "cultures",
+        });
         expect(result.message).toContain("type=Generic");
         expect(result.message).toContain("color=#e6194b");
       });
 
       it("should show empty message when no cultures", async () => {
         pack.cultures = [{ i: 0, name: "Wildlands" } as any];
-        const result = await executeCommand("getEntityList", { entityType: "cultures" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "cultures",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No cultures found");
       });
@@ -731,21 +852,27 @@ describe("ai-chat-commands", () => {
 
     describe("religions", () => {
       it("should list religions", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "religions" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "religions",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Religions");
         expect(result.message).toContain("Test Faith");
       });
 
       it("should show religion details", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "religions" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "religions",
+        });
         expect(result.message).toContain("type=Organized");
         expect(result.message).toContain("color=#ffcc00");
       });
 
       it("should show empty message when no religions", async () => {
         pack.religions = [{ i: 0 } as any];
-        const result = await executeCommand("getEntityList", { entityType: "religions" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "religions",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No religions found");
       });
@@ -753,27 +880,35 @@ describe("ai-chat-commands", () => {
 
     describe("provinces", () => {
       it("should list provinces", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "provinces" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "provinces",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Provinces");
         expect(result.message).toContain("Test Province");
       });
 
       it("should show province details", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "provinces" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "provinces",
+        });
         expect(result.message).toContain("state=Test Kingdom");
       });
 
       it("should show empty message when no provinces", async () => {
         pack.provinces = [{ i: 0 } as any];
-        const result = await executeCommand("getEntityList", { entityType: "provinces" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "provinces",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No provinces found");
       });
 
       it("should handle undefined provinces", async () => {
         pack.provinces = undefined as any;
-        const result = await executeCommand("getEntityList", { entityType: "provinces" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "provinces",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No provinces found");
       });
@@ -781,28 +916,36 @@ describe("ai-chat-commands", () => {
 
     describe("rivers", () => {
       it("should list rivers", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "rivers" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "rivers",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Rivers");
         expect(result.message).toContain("Test River");
       });
 
       it("should show river details", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "rivers" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "rivers",
+        });
         expect(result.message).toContain("type=River");
         expect(result.message).toContain("length=50");
       });
 
       it("should show empty message when no rivers", async () => {
         pack.rivers = [{ i: 0 } as any];
-        const result = await executeCommand("getEntityList", { entityType: "rivers" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "rivers",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No rivers found");
       });
 
       it("should handle undefined rivers", async () => {
         pack.rivers = undefined as any;
-        const result = await executeCommand("getEntityList", { entityType: "rivers" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "rivers",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No rivers found");
       });
@@ -810,8 +953,12 @@ describe("ai-chat-commands", () => {
 
     describe("markers", () => {
       it("should list markers", async () => {
-        pack.markers = [{ type: "hill", icon: "mountain", x: 100, y: 200 }] as any;
-        const result = await executeCommand("getEntityList", { entityType: "markers" });
+        pack.markers = [
+          { type: "hill", icon: "mountain", x: 100, y: 200 },
+        ] as any;
+        const result = await executeCommand("getEntityList", {
+          entityType: "markers",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Markers");
         expect(result.message).toContain("type=hill");
@@ -819,14 +966,20 @@ describe("ai-chat-commands", () => {
 
       it("should show empty message when no markers", async () => {
         pack.markers = [];
-        const result = await executeCommand("getEntityList", { entityType: "markers" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "markers",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No markers found");
       });
 
       it("should show locked indicator on markers", async () => {
-        pack.markers = [{ type: "hill", icon: "m", x: 100, y: 200, lock: true }] as any;
-        const result = await executeCommand("getEntityList", { entityType: "markers" });
+        pack.markers = [
+          { type: "hill", icon: "m", x: 100, y: 200, lock: true },
+        ] as any;
+        const result = await executeCommand("getEntityList", {
+          entityType: "markers",
+        });
         expect(result.message).toContain("[LOCKED]");
       });
     });
@@ -835,9 +988,19 @@ describe("ai-chat-commands", () => {
       it("should list routes", async () => {
         pack.routes = [
           { i: 0 } as any,
-          { i: 1, group: "roads", points: [[0,0],[1,1],[2,2]] } as any,
+          {
+            i: 1,
+            group: "roads",
+            points: [
+              [0, 0],
+              [1, 1],
+              [2, 2],
+            ],
+          } as any,
         ];
-        const result = await executeCommand("getEntityList", { entityType: "routes" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "routes",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Routes");
         expect(result.message).toContain("group=roads");
@@ -846,14 +1009,18 @@ describe("ai-chat-commands", () => {
 
       it("should show empty message when no routes", async () => {
         pack.routes = [];
-        const result = await executeCommand("getEntityList", { entityType: "routes" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "routes",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No routes found");
       });
 
       it("should handle undefined routes", async () => {
         pack.routes = undefined as any;
-        const result = await executeCommand("getEntityList", { entityType: "routes" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "routes",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No routes found");
       });
@@ -863,9 +1030,16 @@ describe("ai-chat-commands", () => {
       it("should list zones", async () => {
         pack.zones = [
           { i: 0 } as any,
-          { i: 1, name: "Danger Zone", type: "restricted", color: "#ff0000" } as any,
+          {
+            i: 1,
+            name: "Danger Zone",
+            type: "restricted",
+            color: "#ff0000",
+          } as any,
         ];
-        const result = await executeCommand("getEntityList", { entityType: "zones" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "zones",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Zones");
         expect(result.message).toContain("Danger Zone");
@@ -874,14 +1048,18 @@ describe("ai-chat-commands", () => {
 
       it("should show empty message when no zones", async () => {
         pack.zones = [];
-        const result = await executeCommand("getEntityList", { entityType: "zones" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "zones",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No zones found");
       });
 
       it("should handle undefined zones", async () => {
         pack.zones = undefined as any;
-        const result = await executeCommand("getEntityList", { entityType: "zones" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "zones",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No zones found");
       });
@@ -890,7 +1068,9 @@ describe("ai-chat-commands", () => {
     describe("biomes", () => {
       it("should list biomes from biomesData", async () => {
         (globalThis.window as any).biomesData = globalThis.biomesData;
-        const result = await executeCommand("getEntityList", { entityType: "biomes" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "biomes",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Biomes");
         expect(result.message).toContain("Marine");
@@ -900,7 +1080,9 @@ describe("ai-chat-commands", () => {
 
       it("should handle missing biomesData", async () => {
         (globalThis.window as any).biomesData = undefined;
-        const result = await executeCommand("getEntityList", { entityType: "biomes" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "biomes",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No biomes found");
       });
@@ -911,7 +1093,9 @@ describe("ai-chat-commands", () => {
         pack.states[1].military = [
           { i: 1, name: "1st Army", type: "infantry", n: 500 },
         ];
-        const result = await executeCommand("getEntityList", { entityType: "military" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "military",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("Military units");
         expect(result.message).toContain("1st Army");
@@ -919,7 +1103,9 @@ describe("ai-chat-commands", () => {
       });
 
       it("should show empty message when no military", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "military" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "military",
+        });
         expect(result.success).toBe(true);
         expect(result.message).toContain("No military units found");
       });
@@ -927,7 +1113,9 @@ describe("ai-chat-commands", () => {
 
     describe("invalid type", () => {
       it("should reject invalid entity type", async () => {
-        const result = await executeCommand("getEntityList", { entityType: "invalid" });
+        const result = await executeCommand("getEntityList", {
+          entityType: "invalid",
+        });
         expect(result.success).toBe(false);
         expect(result.message).toContain("Invalid entity type");
       });
@@ -943,11 +1131,23 @@ describe("ai-chat-commands", () => {
         // Add multiple burgs
         for (let i = 2; i <= 5; i++) {
           pack.burgs.push({
-            i, cell: 3, x: 10, y: 10, state: 1, culture: 1,
-            name: `Burg ${i}`, capital: 0, port: 0, population: 1, type: "Generic",
+            i,
+            cell: 3,
+            x: 10,
+            y: 10,
+            state: 1,
+            culture: 1,
+            name: `Burg ${i}`,
+            capital: 0,
+            port: 0,
+            population: 1,
+            type: "Generic",
           } as any);
         }
-        const result = await executeCommand("getEntityList", { entityType: "burgs", limit: 2 });
+        const result = await executeCommand("getEntityList", {
+          entityType: "burgs",
+          limit: 2,
+        });
         expect(result.success).toBe(true);
         // Should have "and X more" indicator
         expect(result.message).toContain("more");
@@ -955,7 +1155,10 @@ describe("ai-chat-commands", () => {
 
       it("should cap limit at 100", async () => {
         // This should not crash with limit > 100
-        const result = await executeCommand("getEntityList", { entityType: "states", limit: 200 });
+        const result = await executeCommand("getEntityList", {
+          entityType: "states",
+          limit: 200,
+        });
         expect(result.success).toBe(true);
       });
     });
@@ -1041,8 +1244,17 @@ describe("ai-chat-commands", () => {
 
       // Mock the burg that gets added
       pack.burgs.push({
-        i: 2, cell: 3, x: 16, y: 50, state: 1, culture: 1,
-        name: "New City", capital: 0, port: 0, population: 1, type: "Generic",
+        i: 2,
+        cell: 3,
+        x: 16,
+        y: 50,
+        state: 1,
+        culture: 1,
+        name: "New City",
+        capital: 0,
+        port: 0,
+        population: 1,
+        type: "Generic",
       } as any);
 
       const result = await executeCommand("addBurg", { x: 16, y: 50 });
@@ -1057,11 +1269,24 @@ describe("ai-chat-commands", () => {
       globalThis.findCell = globalThis.window.findCell;
 
       pack.burgs.push({
-        i: 2, cell: 3, x: 16, y: 50, state: 1, culture: 1,
-        name: "Auto Name", capital: 0, port: 0, population: 1, type: "Generic",
+        i: 2,
+        cell: 3,
+        x: 16,
+        y: 50,
+        state: 1,
+        culture: 1,
+        name: "Auto Name",
+        capital: 0,
+        port: 0,
+        population: 1,
+        type: "Generic",
       } as any);
 
-      const result = await executeCommand("addBurg", { x: 16, y: 50, name: "Custom City" });
+      const result = await executeCommand("addBurg", {
+        x: 16,
+        y: 50,
+        name: "Custom City",
+      });
       expect(result.success).toBe(true);
       expect(pack.burgs[2].name).toBe("Custom City");
     });
@@ -1125,8 +1350,17 @@ describe("ai-chat-commands", () => {
     it("should remove a valid non-capital burg", async () => {
       // Add a non-capital burg
       pack.burgs.push({
-        i: 2, cell: 3, x: 16, y: 50, state: 1, culture: 1,
-        name: "Small Town", capital: 0, port: 0, population: 1, type: "Generic",
+        i: 2,
+        cell: 3,
+        x: 16,
+        y: 50,
+        state: 1,
+        culture: 1,
+        name: "Small Town",
+        capital: 0,
+        port: 0,
+        population: 1,
+        type: "Generic",
       } as any);
 
       const result = await executeCommand("removeBurg", { burgId: 2 });
@@ -1144,8 +1378,17 @@ describe("ai-chat-commands", () => {
 
     it("should fail when burg is locked", async () => {
       pack.burgs.push({
-        i: 2, cell: 3, x: 16, y: 50, state: 1, culture: 1,
-        name: "Locked Town", capital: 0, port: 0, population: 1, type: "Generic",
+        i: 2,
+        cell: 3,
+        x: 16,
+        y: 50,
+        state: 1,
+        culture: 1,
+        name: "Locked Town",
+        capital: 0,
+        port: 0,
+        population: 1,
+        type: "Generic",
         lock: true,
       } as any);
 
@@ -1173,8 +1416,17 @@ describe("ai-chat-commands", () => {
 
     it("should fail for removed burg", async () => {
       pack.burgs.push({
-        i: 2, cell: 3, x: 16, y: 50, state: 1, culture: 1,
-        name: "Gone Town", capital: 0, port: 0, population: 1, type: "Generic",
+        i: 2,
+        cell: 3,
+        x: 16,
+        y: 50,
+        state: 1,
+        culture: 1,
+        name: "Gone Town",
+        capital: 0,
+        port: 0,
+        population: 1,
+        type: "Generic",
         removed: true,
       } as any);
 
@@ -1186,7 +1438,10 @@ describe("ai-chat-commands", () => {
 
   describe("renameBurg", () => {
     it("should rename burg", async () => {
-      const result = await executeCommand("renameBurg", { burgId: 1, newName: "New City Name" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 1,
+        newName: "New City Name",
+      });
       expect(result.success).toBe(true);
       expect(pack.burgs[1].name).toBe("New City Name");
       expect(result.message).toContain("Test City");
@@ -1195,13 +1450,19 @@ describe("ai-chat-commands", () => {
 
     it("should reject locked burg", async () => {
       pack.burgs[1].lock = true;
-      const result = await executeCommand("renameBurg", { burgId: 1, newName: "New Name" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 1,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("locked");
     });
 
     it("should reject invalid burgId", async () => {
-      const result = await executeCommand("renameBurg", { burgId: 99, newName: "New Name" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 99,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not found");
     });
@@ -1213,18 +1474,27 @@ describe("ai-chat-commands", () => {
     });
 
     it("should reject empty newName", async () => {
-      const result = await executeCommand("renameBurg", { burgId: 1, newName: "" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 1,
+        newName: "",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should reject removed burg", async () => {
       pack.burgs[1].removed = true;
-      const result = await executeCommand("renameBurg", { burgId: 1, newName: "New Name" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 1,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should reject burgId 0", async () => {
-      const result = await executeCommand("renameBurg", { burgId: 0, newName: "New Name" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 0,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
     });
   });
@@ -1235,7 +1505,10 @@ describe("ai-chat-commands", () => {
 
   describe("renameState", () => {
     it("should rename state", async () => {
-      const result = await executeCommand("renameState", { stateId: 1, newName: "New Empire" });
+      const result = await executeCommand("renameState", {
+        stateId: 1,
+        newName: "New Empire",
+      });
       expect(result.success).toBe(true);
       expect(pack.states[1].name).toBe("New Empire");
       expect(result.message).toContain("Test Kingdom");
@@ -1244,13 +1517,19 @@ describe("ai-chat-commands", () => {
 
     it("should reject locked state", async () => {
       pack.states[1].lock = true;
-      const result = await executeCommand("renameState", { stateId: 1, newName: "New Name" });
+      const result = await executeCommand("renameState", {
+        stateId: 1,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("locked");
     });
 
     it("should reject invalid stateId", async () => {
-      const result = await executeCommand("renameState", { stateId: 99, newName: "New Name" });
+      const result = await executeCommand("renameState", {
+        stateId: 99,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not found");
     });
@@ -1262,18 +1541,27 @@ describe("ai-chat-commands", () => {
     });
 
     it("should reject empty newName", async () => {
-      const result = await executeCommand("renameState", { stateId: 1, newName: "" });
+      const result = await executeCommand("renameState", {
+        stateId: 1,
+        newName: "",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should reject stateId 0 (Neutrals)", async () => {
-      const result = await executeCommand("renameState", { stateId: 0, newName: "New Name" });
+      const result = await executeCommand("renameState", {
+        stateId: 0,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should reject removed state", async () => {
       pack.states[1].removed = true;
-      const result = await executeCommand("renameState", { stateId: 1, newName: "New Name" });
+      const result = await executeCommand("renameState", {
+        stateId: 1,
+        newName: "New Name",
+      });
       expect(result.success).toBe(false);
     });
   });
@@ -1334,7 +1622,9 @@ describe("ai-chat-commands", () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleRivers = mockToggle;
 
-      const result = await executeCommand("toggleLayer", { layerName: "rivers" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "rivers",
+      });
       expect(result.success).toBe(true);
       expect(result.message).toContain("Toggled rivers layer");
       expect(mockToggle).toHaveBeenCalledWith({ ctrlKey: false });
@@ -1343,7 +1633,9 @@ describe("ai-chat-commands", () => {
     it("should toggle borders layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleBorders = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "borders" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "borders",
+      });
       expect(result.success).toBe(true);
       expect(mockToggle).toHaveBeenCalled();
     });
@@ -1351,21 +1643,27 @@ describe("ai-chat-commands", () => {
     it("should toggle labels layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleLabels = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "labels" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "labels",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle routes layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleRoutes = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "routes" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "routes",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle terrain layer (maps to toggleRelief)", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleRelief = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "terrain" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "terrain",
+      });
       expect(result.success).toBe(true);
       expect(mockToggle).toHaveBeenCalled();
     });
@@ -1373,28 +1671,36 @@ describe("ai-chat-commands", () => {
     it("should toggle biomes layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleBiomes = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "biomes" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "biomes",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle heightmap layer (maps to toggleHeight)", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleHeight = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "heightmap" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "heightmap",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle temperature layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleTemp = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "temperature" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "temperature",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle population layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).togglePopulation = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "population" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "population",
+      });
       expect(result.success).toBe(true);
     });
 
@@ -1408,44 +1714,58 @@ describe("ai-chat-commands", () => {
     it("should toggle texture layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleTexture = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "texture" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "texture",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle emblems layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleEmblems = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "emblems" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "emblems",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should toggle markers layer", async () => {
       const mockToggle = vi.fn();
       (globalThis.window as any).toggleMarkers = mockToggle;
-      const result = await executeCommand("toggleLayer", { layerName: "markers" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "markers",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fall back to clicking element if no window function", async () => {
       const mockElement = { click: vi.fn() };
-      (globalThis.document as any).getElementById.mockImplementation((id: string) => {
-        if (id === "toggleRivers") return mockElement;
-        return null;
-      });
+      (globalThis.document as any).getElementById.mockImplementation(
+        (id: string) => {
+          if (id === "toggleRivers") return mockElement;
+          return null;
+        },
+      );
 
-      const result = await executeCommand("toggleLayer", { layerName: "rivers" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "rivers",
+      });
       expect(result.success).toBe(true);
       expect(mockElement.click).toHaveBeenCalled();
     });
 
     it("should fail when neither function nor element exists", async () => {
-      const result = await executeCommand("toggleLayer", { layerName: "rivers" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "rivers",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("Could not toggle");
     });
 
     it("should fail with unknown layer name", async () => {
-      const result = await executeCommand("toggleLayer", { layerName: "nonexistent" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "nonexistent",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("Unknown layer");
     });
@@ -1466,7 +1786,10 @@ describe("ai-chat-commands", () => {
     });
 
     it("should use custom scale", async () => {
-      const result = await executeCommand("zoomToBurg", { burgId: 1, scale: 12 });
+      const result = await executeCommand("zoomToBurg", {
+        burgId: 1,
+        scale: 12,
+      });
       expect(result.success).toBe(true);
       expect(zoomTo).toHaveBeenCalledWith(50, 50, 12, 1000);
     });
@@ -1591,8 +1914,17 @@ describe("ai-chat-commands", () => {
       // Add 12 burgs matching "town"
       for (let i = 2; i <= 13; i++) {
         pack.burgs.push({
-          i, cell: 3, x: 10, y: 10, state: 1, culture: 1,
-          name: `Town ${i}`, capital: 0, port: 0, population: 1, type: "Generic",
+          i,
+          cell: 3,
+          x: 10,
+          y: 10,
+          state: 1,
+          culture: 1,
+          name: `Town ${i}`,
+          capital: 0,
+          port: 0,
+          population: 1,
+          type: "Generic",
         } as any);
       }
       const result = await executeCommand("findBurg", { name: "town" });
@@ -1603,7 +1935,9 @@ describe("ai-chat-commands", () => {
 
   describe("findState", () => {
     it("should find state by exact name", async () => {
-      const result = await executeCommand("findState", { name: "Test Kingdom" });
+      const result = await executeCommand("findState", {
+        name: "Test Kingdom",
+      });
       expect(result.success).toBe(true);
       expect(result.message).toContain("Test Kingdom");
       expect(result.data!.stateIds).toContain(1);
@@ -1645,7 +1979,9 @@ describe("ai-chat-commands", () => {
 
   describe("executeAction", () => {
     it("should fail with unknown action", async () => {
-      const result = await executeCommand("executeAction", { action: "nonexistent.action" });
+      const result = await executeCommand("executeAction", {
+        action: "nonexistent.action",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("Unknown action");
     });
@@ -1659,13 +1995,17 @@ describe("ai-chat-commands", () => {
     it("should execute cultures.regenerateNames when available", async () => {
       const mockRegenNames = vi.fn();
       (globalThis.window as any).Cultures = { regenerateNames: mockRegenNames };
-      const result = await executeCommand("executeAction", { action: "cultures.regenerateNames" });
+      const result = await executeCommand("executeAction", {
+        action: "cultures.regenerateNames",
+      });
       expect(result.success).toBe(true);
       expect(mockRegenNames).toHaveBeenCalled();
     });
 
     it("should fail cultures.regenerateNames when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "cultures.regenerateNames" });
+      const result = await executeCommand("executeAction", {
+        action: "cultures.regenerateNames",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not available");
     });
@@ -1675,14 +2015,18 @@ describe("ai-chat-commands", () => {
       const mockDraw = vi.fn();
       (globalThis.window as any).Provinces = { generate: mockGenerate };
       (globalThis.window as any).drawProvinces = mockDraw;
-      const result = await executeCommand("executeAction", { action: "provinces.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "provinces.generate",
+      });
       expect(result.success).toBe(true);
       expect(mockGenerate).toHaveBeenCalled();
       expect(mockDraw).toHaveBeenCalled();
     });
 
     it("should fail provinces.generate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "provinces.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "provinces.generate",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("not available");
     });
@@ -1692,38 +2036,50 @@ describe("ai-chat-commands", () => {
       const mockDraw = vi.fn();
       (globalThis.window as any).Religions = { generate: mockGenerate };
       (globalThis.window as any).drawReligions = mockDraw;
-      const result = await executeCommand("executeAction", { action: "religions.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "religions.generate",
+      });
       expect(result.success).toBe(true);
       expect(mockGenerate).toHaveBeenCalled();
     });
 
     it("should fail religions.generate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "religions.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "religions.generate",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should execute routes.regenerate when available", async () => {
       (globalThis.window as any).Routes = { generate: vi.fn() };
-      const result = await executeCommand("executeAction", { action: "routes.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "routes.regenerate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail routes.regenerate when not available", async () => {
       // Routes is set as globalThis.Routes, not window.Routes
       // The action checks (window as any).Routes
-      const result = await executeCommand("executeAction", { action: "routes.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "routes.regenerate",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should execute rivers.generate when available", async () => {
       (globalThis.window as any).Rivers = { generate: vi.fn() };
       (globalThis.window as any).drawRivers = vi.fn();
-      const result = await executeCommand("executeAction", { action: "rivers.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "rivers.generate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail rivers.generate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "rivers.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "rivers.generate",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -1741,7 +2097,7 @@ describe("ai-chat-commands", () => {
       (globalThis.window as any).Markers = { add: vi.fn() };
       const result = await executeCommand("executeAction", {
         action: "markers.add",
-        args: '{}',
+        args: "{}",
       });
       expect(result.success).toBe(false);
       expect(result.message).toContain("required");
@@ -1779,14 +2135,16 @@ describe("ai-chat-commands", () => {
     it("should fail markers.remove without index", async () => {
       const result = await executeCommand("executeAction", {
         action: "markers.remove",
-        args: '{}',
+        args: "{}",
       });
       expect(result.success).toBe(false);
       expect(result.message).toContain("required");
     });
 
     it("should fail markers.remove for locked marker", async () => {
-      pack.markers = [{ type: "hill", icon: "m", x: 100, y: 200, lock: true }] as any;
+      pack.markers = [
+        { type: "hill", icon: "m", x: 100, y: 200, lock: true },
+      ] as any;
       const result = await executeCommand("executeAction", {
         action: "markers.remove",
         args: '{"index": 0}',
@@ -1808,58 +2166,78 @@ describe("ai-chat-commands", () => {
     it("should execute military.generate when available", async () => {
       (globalThis.window as any).Military = { generate: vi.fn() };
       (globalThis.window as any).drawMilitary = vi.fn();
-      const result = await executeCommand("executeAction", { action: "military.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "military.generate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail military.generate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "military.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "military.generate",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should execute zones.generate when available", async () => {
       (globalThis.window as any).Zones = { generate: vi.fn() };
       (globalThis.window as any).drawZones = vi.fn();
-      const result = await executeCommand("executeAction", { action: "zones.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "zones.generate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail zones.generate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "zones.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "zones.generate",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should execute ice.generate when available", async () => {
       (globalThis.window as any).Ice = { generate: vi.fn() };
       (globalThis.window as any).drawIce = vi.fn();
-      const result = await executeCommand("executeAction", { action: "ice.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "ice.generate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail ice.generate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "ice.generate" });
+      const result = await executeCommand("executeAction", {
+        action: "ice.generate",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should execute relief.regenerate when available", async () => {
       (globalThis.window as any).ReliefIcons = { draw: vi.fn() };
-      const result = await executeCommand("executeAction", { action: "relief.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "relief.regenerate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail relief.regenerate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "relief.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "relief.regenerate",
+      });
       expect(result.success).toBe(false);
     });
 
     it("should execute labels.regenerate when available", async () => {
       (globalThis.window as any).drawLabels = vi.fn();
-      const result = await executeCommand("executeAction", { action: "labels.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "labels.regenerate",
+      });
       expect(result.success).toBe(true);
     });
 
     it("should fail labels.regenerate when not available", async () => {
-      const result = await executeCommand("executeAction", { action: "labels.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "labels.regenerate",
+      });
       expect(result.success).toBe(false);
     });
 
@@ -1898,7 +2276,9 @@ describe("ai-chat-commands", () => {
           throw new Error("Internal error");
         }),
       };
-      const result = await executeCommand("executeAction", { action: "cultures.regenerateNames" });
+      const result = await executeCommand("executeAction", {
+        action: "cultures.regenerateNames",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("Action failed");
     });
@@ -1949,7 +2329,10 @@ describe("ai-chat-commands", () => {
 
     it("should block modification commands", async () => {
       globalThis.customization = 1;
-      const result = await executeCommand("renameBurg", { burgId: 1, newName: "New" });
+      const result = await executeCommand("renameBurg", {
+        burgId: 1,
+        newName: "New",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("customization mode");
     });
@@ -1963,14 +2346,18 @@ describe("ai-chat-commands", () => {
 
     it("should block UI commands", async () => {
       globalThis.customization = 1;
-      const result = await executeCommand("toggleLayer", { layerName: "rivers" });
+      const result = await executeCommand("toggleLayer", {
+        layerName: "rivers",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("customization mode");
     });
 
     it("should block advanced commands", async () => {
       globalThis.customization = 1;
-      const result = await executeCommand("executeAction", { action: "labels.regenerate" });
+      const result = await executeCommand("executeAction", {
+        action: "labels.regenerate",
+      });
       expect(result.success).toBe(false);
       expect(result.message).toContain("customization mode");
     });
@@ -1986,7 +2373,10 @@ describe("ai-chat-commands", () => {
       expect(findResult.success).toBe(true);
       const stateId = findResult.data!.stateIds[0];
 
-      const renameResult = await executeCommand("renameState", { stateId, newName: "Renamed Kingdom" });
+      const renameResult = await executeCommand("renameState", {
+        stateId,
+        newName: "Renamed Kingdom",
+      });
       expect(renameResult.success).toBe(true);
       expect(pack.states[stateId].name).toBe("Renamed Kingdom");
     });
@@ -2005,7 +2395,10 @@ describe("ai-chat-commands", () => {
       const listResult = await executeCommand("listStates", {});
       expect(listResult.success).toBe(true);
 
-      const colorResult = await executeCommand("setStateColor", { stateId: 1, color: "#00ff00" });
+      const colorResult = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "#00ff00",
+      });
       expect(colorResult.success).toBe(true);
       expect(pack.states[1].color).toBe("#00ff00");
     });
@@ -2017,11 +2410,24 @@ describe("ai-chat-commands", () => {
 
       // Add the burg mock data
       pack.burgs.push({
-        i: 2, cell: 3, x: 16, y: 50, state: 1, culture: 1,
-        name: "New Town", capital: 0, port: 0, population: 1, type: "Generic",
+        i: 2,
+        cell: 3,
+        x: 16,
+        y: 50,
+        state: 1,
+        culture: 1,
+        name: "New Town",
+        capital: 0,
+        port: 0,
+        population: 1,
+        type: "Generic",
       } as any);
 
-      const addResult = await executeCommand("addBurg", { x: 16, y: 50, name: "New Town" });
+      const addResult = await executeCommand("addBurg", {
+        x: 16,
+        y: 50,
+        name: "New Town",
+      });
       expect(addResult.success).toBe(true);
       const burgId = addResult.data!.burgId;
 
@@ -2126,14 +2532,20 @@ describe("ai-chat-commands", () => {
 
   describe("setStateColor (additional)", () => {
     it("should accept 3-char hex color", async () => {
-      const result = await executeCommand("setStateColor", { stateId: 1, color: "#f00" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "#f00",
+      });
       expect(result.success).toBe(true);
       expect(pack.states[1].color).toBe("#f00");
       expect(result.message).toContain("#f00");
     });
 
     it("should accept named colors", async () => {
-      const result = await executeCommand("setStateColor", { stateId: 1, color: "red" });
+      const result = await executeCommand("setStateColor", {
+        stateId: 1,
+        color: "red",
+      });
       expect(result.success).toBe(true);
       expect(pack.states[1].color).toBe("red");
       expect(result.message).toContain("red");

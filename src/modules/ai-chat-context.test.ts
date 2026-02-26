@@ -81,7 +81,9 @@ describe("ai-chat-context", () => {
     });
 
     it("should detect 'move the burg' as modification intent", () => {
-      expect(detectIntent("move the burg to a new location")).toBe("modification");
+      expect(detectIntent("move the burg to a new location")).toBe(
+        "modification",
+      );
     });
 
     it("should detect 'color the state' as modification intent", () => {
@@ -128,7 +130,12 @@ describe("ai-chat-context", () => {
     });
 
     it("should include executeAction in all non-general intents", () => {
-      const intents = ["generation", "query", "modification", "navigation"] as const;
+      const intents = [
+        "generation",
+        "query",
+        "modification",
+        "navigation",
+      ] as const;
       for (const intent of intents) {
         const tools = getToolsForIntent(intent);
         expect(tools).toContain("executeAction");

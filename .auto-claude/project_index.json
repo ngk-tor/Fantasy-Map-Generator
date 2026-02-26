@@ -1,0 +1,89 @@
+{
+  "project_root": "/Users/nihal/code/Fantasy-Map-Generator",
+  "project_type": "single",
+  "services": {
+    "main": {
+      "name": "main",
+      "path": "/Users/nihal/code/Fantasy-Map-Generator",
+      "language": "TypeScript",
+      "framework": null,
+      "type": "unknown",
+      "package_manager": "npm",
+      "build_tool": "Vite",
+      "default_port": 5173,
+      "dev_command": "npm run dev",
+      "scripts": {
+        "dev": "vite",
+        "build": "tsc && vite build",
+        "preview": "vite preview",
+        "test": "vitest",
+        "test:browser": "vitest --config=vitest.browser.config.ts",
+        "test:e2e": "playwright test",
+        "lint": "biome check --write",
+        "format": "biome format --write"
+      },
+      "key_directories": {
+        "src": {
+          "path": "src",
+          "purpose": "Source code"
+        },
+        "tests": {
+          "path": "tests",
+          "purpose": "Tests"
+        }
+      },
+      "dependencies": [
+        "alea",
+        "d3",
+        "delaunator",
+        "polylabel"
+      ],
+      "dev_dependencies": [
+        "@biomejs/biome",
+        "@playwright/test",
+        "@types/d3",
+        "@types/delaunator",
+        "@types/node",
+        "@types/polylabel",
+        "@vitest/browser",
+        "@vitest/browser-playwright",
+        "playwright",
+        "typescript"
+      ],
+      "dependency_locations": [
+        {
+          "type": "node_modules",
+          "path": "node_modules",
+          "exists": true
+        }
+      ],
+      "testing": "Vitest",
+      "e2e_testing": "Playwright",
+      "test_directory": "tests",
+      "dockerfile": "Dockerfile"
+    }
+  },
+  "infrastructure": {
+    "dockerfile": "Dockerfile",
+    "ci": "GitHub Actions",
+    "ci_workflows": [
+      "playwright.yml",
+      "lint.yml",
+      "unit-tests.yml",
+      "deploy.yml"
+    ],
+    "deployment": "Netlify"
+  },
+  "conventions": {
+    "typescript": true
+  },
+  "dependency_locations": [
+    {
+      "type": "node_modules",
+      "path": "node_modules",
+      "exists": true,
+      "service": "main",
+      "package_manager": "npm"
+    }
+  ]
+}

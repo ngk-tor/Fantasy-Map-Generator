@@ -51,7 +51,7 @@
       body {
         margin: 0;
         top: 0 !important;
-        font-size: 10px;
+        font-size: 14px;
         overflow: hidden;
       }
       #map {
@@ -138,6 +138,9 @@
       }
     </style>
 
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="icon-rail.css" />
+    <link rel="stylesheet" href="components.css" />
     <link rel="preload" href="index.css?v=1.109.1" as="style" onload="this.onload=null; this.rel='stylesheet'" />
     <link rel="preload" href="icons.css" as="style" onload="this.onload=null; this.rel='stylesheet'" />
     <link
@@ -391,6 +394,55 @@
         <div id="title">Fantasy Map Generator</div>
         <div id="versionText">‎ ‎</div>
         <p id="loading-text">LOADING<span>.</span><span>.</span><span>.</span></p>
+      </div>
+    </div>
+
+    <!-- Icon Rail Navigation -->
+    <nav id="iconRail" class="fmg-icon-rail" style="display: none" aria-label="Main navigation">
+      <button data-panel="layers" data-tip="Layers" class="rail-icon active" aria-label="Layers">
+        <i class="icon-globe"></i>
+      </button>
+      <button data-panel="style" data-tip="Style" class="rail-icon" aria-label="Style">
+        <i class="icon-brush"></i>
+      </button>
+      <button data-panel="options" data-tip="Options" class="rail-icon" aria-label="Options">
+        <i class="icon-cog"></i>
+      </button>
+      <button data-panel="tools" data-tip="Tools" class="rail-icon" aria-label="Tools">
+        <i class="icon-wrench"></i>
+      </button>
+      <button data-panel="about" data-tip="About" class="rail-icon" aria-label="About">
+        <i class="icon-info-circled"></i>
+      </button>
+      <div class="rail-spacer"></div>
+      <button id="railAiChat" data-tip="AI Chat" class="rail-icon" aria-label="AI Chat">
+        <span class="rail-ai-icon">&#x2728;</span>
+      </button>
+    </nav>
+
+    <!-- Slide-Out Panel -->
+    <aside id="slidePanel" class="fmg-slide-panel" aria-label="Panel content">
+      <div class="panel-header">
+        <h2 class="panel-title">Layers</h2>
+        <button class="panel-close" aria-label="Close panel">&times;</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+
+    <!-- Floating Action Buttons -->
+    <div id="fabContainer" class="fmg-fab-group" style="display: none">
+      <button class="fmg-fab" data-tip="Zoom in" onclick="zoom(1)">+</button>
+      <button class="fmg-fab" data-tip="Zoom out" onclick="zoom(-1)">&minus;</button>
+      <button class="fmg-fab" data-tip="Reset zoom" onclick="resetZoom()">&#x2316;</button>
+      <button class="fmg-fab fmg-fab-primary" data-tip="Generate new map" onclick="regeneratePrompt()">&#x2726;</button>
+    </div>
+
+    <!-- Command Palette -->
+    <div id="commandPalette" class="fmg-command-palette" style="display: none">
+      <div class="palette-backdrop"></div>
+      <div class="palette-dialog">
+        <input type="text" class="palette-input" id="paletteInput" placeholder="Type a command..." autocomplete="off" />
+        <div class="palette-results" id="paletteResults"></div>
       </div>
     </div>
 
@@ -2442,7 +2494,7 @@
             </li>
             <li>
               <a
-                href="https://twitter.com/intent/tweet?source=https%3A%2F%2Fazgaar.github.io%2FFantasy-Map-Generator&text=%23FantasyMapGenerator%0A%0Ahttps%3A//azgaar.github.io/Fantasy-Map-Generator"
+                href="https://x.com/intent/tweet?text=%23FantasyMapGenerator%0A%0Ahttps%3A//azgaar.github.io/Fantasy-Map-Generator"
                 target="_blank"
                 data-tip="Tweet"
                 ><img alt="Tweet" src="images/Twitter.png" loading="lazy"
@@ -2450,7 +2502,7 @@
             </li>
             <li>
               <a
-                href="http://pinterest.com/pin/create/button/?url=https%3A%2F%2Fazgaar.github.io%2FFantasy-Map-Generator"
+                href="https://pinterest.com/pin/create/button/?url=https%3A%2F%2Fazgaar.github.io%2FFantasy-Map-Generator"
                 target="_blank"
                 data-tip="Pin it"
                 ><img alt="Pin it" src="images/Pinterest.png" loading="lazy"
@@ -2458,7 +2510,7 @@
             </li>
             <li>
               <a
-                href="http://www.reddit.com/submit?url=https%3A%2F%2Fazgaar.github.io%2FFantasy-Map-Generator"
+                href="https://www.reddit.com/submit?url=https%3A%2F%2Fazgaar.github.io%2FFantasy-Map-Generator"
                 target="_blank"
                 data-tip="Submit to Reddit"
                 ><img alt="Submit to Reddit" src="images/Reddit.png" loading="lazy"
@@ -5040,14 +5092,28 @@
 
       <div id="aiChatbot" class="dialog stable" style="display: none">
         <div class="ai-chat-container">
-          <div id="aiChatMessages" class="ai-chat-messages"></div>
+          <div id="aiChatMessages" class="ai-chat-messages">
+            <div class="ai-chat-empty" id="aiChatEmpty">
+              <div class="ai-chat-empty-title">AI Map Assistant</div>
+              <div class="ai-chat-empty-subtitle">Ask me to modify your map using natural language</div>
+              <div class="ai-chat-suggestions">
+                <button class="ai-chat-suggestion" data-prompt="List all states on the map">List all states on the map</button>
+                <button class="ai-chat-suggestion" data-prompt="Add a city called Riverdale">Add a city called Riverdale</button>
+                <button class="ai-chat-suggestion" data-prompt="What are the largest burgs?">What are the largest burgs?</button>
+                <button class="ai-chat-suggestion" data-prompt="Rename the largest state to Arcadia">Rename the largest state to Arcadia</button>
+              </div>
+            </div>
+          </div>
           <div class="ai-chat-input">
             <textarea
               id="aiChatPrompt"
               placeholder="Ask me to modify your map... (e.g., 'Add a city called Riverdale' or 'List all states')"
               rows="2"
             ></textarea>
-            <button id="aiChatSend" class="icon-play" data-tip="Send message (Enter)"></button>
+            <div class="ai-chat-input-buttons">
+              <button id="aiChatSend" class="icon-play" data-tip="Send message (Enter)"></button>
+              <button id="aiChatCancel" class="icon-stop" data-tip="Stop generating"></button>
+            </div>
           </div>
           <details class="ai-chat-settings">
             <summary>Settings</summary>
@@ -6349,8 +6415,17 @@
     <div
       id="tooltip"
       style="opacity: 0"
-      data-main="Сlick the arrow button for options. Zoom in to see the map in details"
-    ></div>
+      data-main="Use the icon rail to navigate. Zoom in to see the map in detail"
+    >
+      <span id="tooltipText"></span>
+      <div id="statusBarInfo">
+        <span id="statusCoords" data-tip="Cursor coordinates"></span>
+        <div class="status-separator"></div>
+        <span id="statusZoom" data-tip="Current zoom level"></span>
+        <div class="status-separator"></div>
+        <span id="statusSeed" data-tip="Map seed"></span>
+      </div>
+    </div>
 
     <div id="mapOverlay" style="display: none">Drop a map file to open</div>
 
@@ -8546,6 +8621,8 @@
     <script defer src="modules/ui/style.js?v=1.108.4"></script>
     <script defer src="modules/ui/editors.js?v=1.112.1"></script>
     <script defer src="modules/ui/tools.js?v=1.111.0"></script>
+    <script defer src="modules/ui/icon-rail.js"></script>
+    <script defer src="modules/ui/command-palette.js"></script>
     <script defer src="modules/ui/world-configurator.js?v=1.105.4"></script>
     <script defer src="modules/ui/heightmap-editor.js?v=1.105.2"></script>
     <script defer src="modules/ui/provinces-editor.js?v=1.108.1"></script>

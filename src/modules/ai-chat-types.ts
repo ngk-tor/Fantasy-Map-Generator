@@ -133,12 +133,12 @@ export interface ChatUIState {
 }
 
 /** User Intent Categories */
-export type UserIntent = 
-  | "generation"    // create, generate, new map
-  | "query"         // what, describe, list
-  | "modification"  // rename, add, remove, change
-  | "navigation"    // show, zoom, toggle
-  | "general";      // fallback
+export type UserIntent =
+  | "generation" // create, generate, new map
+  | "query" // what, describe, list
+  | "modification" // rename, add, remove, change
+  | "navigation" // show, zoom, toggle
+  | "general"; // fallback
 
 /** Model Profile (Context Size & Capabilities) */
 export type ModelProfile = "small" | "medium" | "large";

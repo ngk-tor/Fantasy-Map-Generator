@@ -460,6 +460,11 @@ function changeDialogsTheme(themeColor, transparency) {
     if (value !== undefined) sx.setProperty(name, value);
     else sx.setProperty(name, getRGBA(h, s, l, alpha));
   });
+
+  // Bridge legacy theme: only set glass-border opacity from theme lightness
+  // Do NOT override --fmg-surface-* tokens — they use a fixed neutral dark palette
+  const glassBorderAlpha = Math.max(0.06, (l - 0.3) * 0.15);
+  sx.setProperty("--fmg-glass-border", `rgba(255,255,255,${glassBorderAlpha.toFixed(3)})`);
 }
 
 function loadGoogleTranslate() {

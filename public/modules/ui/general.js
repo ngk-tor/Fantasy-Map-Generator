@@ -14,22 +14,28 @@ if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
 
 // Tooltips
 const tooltip = document.getElementById("tooltip");
+const tooltipText = document.getElementById("tooltipText");
 
 // show tip for non-svg elemets with data-tip
 document.getElementById("dialogs").addEventListener("mousemove", showDataTip);
 document.getElementById("optionsContainer").addEventListener("mousemove", showDataTip);
 document.getElementById("exitCustomization").addEventListener("mousemove", showDataTip);
+const fabContainerEl = document.getElementById("fabContainer");
+if (fabContainerEl) fabContainerEl.addEventListener("mousemove", showDataTip);
+const iconRailEl = document.getElementById("iconRail");
+if (iconRailEl) iconRailEl.addEventListener("mousemove", showDataTip);
 
 const tipBackgroundMap = {
-  info: "linear-gradient(0.1turn, #ffffff00, #5e5c5c80, #ffffff00)",
-  success: "linear-gradient(0.1turn, #ffffff00, #127912cc, #ffffff00)",
-  warn: "linear-gradient(0.1turn, #ffffff00, #be5d08cc, #ffffff00)",
-  error: "linear-gradient(0.1turn, #ffffff00, #e11d1dcc, #ffffff00)"
+  info: "",
+  success: "linear-gradient(0.1turn, transparent, rgba(107,143,113,0.5), transparent)",
+  warn: "linear-gradient(0.1turn, transparent, rgba(212,168,67,0.5), transparent)",
+  error: "linear-gradient(0.1turn, transparent, rgba(199,93,93,0.5), transparent)"
 };
 
 function tip(tip, main = false, type = "info", time = 0) {
-  tooltip.innerHTML = tip;
-  tooltip.style.background = tipBackgroundMap[type];
+  const target = tooltipText || tooltip;
+  target.innerHTML = tip;
+  tooltip.style.background = tipBackgroundMap[type] || "";
 
   if (main) {
     tooltip.dataset.main = tip;
@@ -40,13 +46,37 @@ function tip(tip, main = false, type = "info", time = 0) {
 
 function showMainTip() {
   tooltip.style.background = tooltip.dataset.color;
-  tooltip.innerHTML = tooltip.dataset.main;
+  const target = tooltipText || tooltip;
+  target.innerHTML = tooltip.dataset.main;
 }
 
 function clearMainTip() {
   tooltip.dataset.color = "";
   tooltip.dataset.main = "";
-  tooltip.innerHTML = "";
+  const target = tooltipText || tooltip;
+  target.innerHTML = "";
+}
+
+// Status bar persistent info updater
+function updateStatusBar() {
+  const coordsEl = document.getElementById("statusCoords");
+  const zoomEl = document.getElementById("statusZoom");
+  const seedEl = document.getElementById("statusSeed");
+
+  if (zoomEl && typeof scale !== "undefined") {
+    zoomEl.textContent = Math.round(scale * 100) + "%";
+  }
+  if (seedEl && typeof seed !== "undefined" && seed) {
+    seedEl.textContent = "Seed: " + seed;
+  }
+}
+
+// Update status bar on zoom changes
+function updateStatusCoords(x, y) {
+  const coordsEl = document.getElementById("statusCoords");
+  if (coordsEl) {
+    coordsEl.textContent = Math.round(x) + ", " + Math.round(y);
+  }
 }
 
 // show tip at the bottom of the screen, consider possible translation
@@ -79,6 +109,7 @@ function handleMouseMove() {
   const i = findCell(point[0], point[1]); // pack cell id
   if (i === undefined) return;
 
+  updateStatusCoords(point[0], point[1]);
   showNotes(d3.event);
   const gridCell = findGridCell(point[0], point[1], grid);
   if (tooltip.dataset.main) showMainTip();
