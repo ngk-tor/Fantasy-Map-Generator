@@ -45,7 +45,7 @@ npx playwright test --grep "test name"          # by test name
 Gradually migrating from vanilla JS to TypeScript. Core application logic remains in `public/` (JS), while modules and renderers are being migrated to `src/` (TS).
 
 **`src/` - TypeScript source (Vite build input)**
-- `src/modules/` - Generation modules: heightmap, rivers, states, cultures, religions, burgs, provinces, zones, routes
+- `src/modules/` - Generation modules: heightmap, rivers, states, cultures, religions, burgs, provinces, zones, routes; also the AI chat system (see below)
 - `src/renderers/` - D3-based SVG rendering: borders, labels, icons, heightmap, military, emblems, markers
 - `src/utils/` - Utility functions: graph, probability, path, string, array, color, language
 - `src/types/` - Type definitions including `PackedGraph.ts` (core data structure)
@@ -55,10 +55,15 @@ Gradually migrating from vanilla JS to TypeScript. Core application logic remain
 - `public/main.js` - Core application bootstrap and orchestration
 - `public/versioning.js` - Version management (manual updates required)
 - `public/modules/ui/` - 48+ UI editor modules (states, cultures, religions, burgs, etc.)
+  - `icon-rail.js` - Left-side navigation rail with slide-out panels
+  - `command-palette.js` - Ctrl+K fuzzy search; scrapes DOM for registered commands — adding new features may require updating this registry
+  - `ai-generator.js` - Bridges legacy JS AI UI to the TS `AiChat` module
 - `public/modules/dynamic/` - Lazy-loaded modules (export, installation, editors)
 - `public/modules/renderers/` - Legacy drawing and rendering logic
 - `public/modules/io/` - File I/O (load, save, export, cloud)
+- `public/components/` - Web Components (`slider-input.js`, `fill-box.js`)
 - `public/libs/` - Third-party libraries (D3, TinyMCE, Three.js)
+- `public/tokens.css` - Design token CSS variables (prefixed `--fmg-`) and font faces
 - `public/styles/` - Visual style presets (JSON)
 - `public/config/` - Heightmap templates and configurations
 - `public/charges/` - Heraldic symbols and coat of arms elements
@@ -70,7 +75,11 @@ Gradually migrating from vanilla JS to TypeScript. Core application logic remain
 - **TS consuming JS globals**: TS files use `declare global { var pack: PackedGraph; ... }` to type-check globals defined in `public/` JS
 - **JS consuming TS exports**: TS modules register on `window` (e.g., `window.AiChat = AiChat`), then `public/` JS accesses them as globals
 
-Loading order in `src/index.html`: jQuery/jQuery UI load synchronously first, then ES module `<script type="module">` tags import TS modules, then `<script defer>` loads remaining JS files.
+Loading order in `src/index.html`:
+1. jQuery/jQuery UI load synchronously
+2. `public/components/*.js` (Web Components) load synchronously — upgrade asynchronously, so DOM manipulation before registration may not reflect attributes correctly
+3. ES module `<script type="module">` tags import TS modules
+4. `<script defer>` loads remaining JS files
 
 ### Build System
 
@@ -179,6 +188,25 @@ if (!state.lock) {
   // Safe to modify
 }
 ```
+
+### AI Chat System
+
+The AI chat system (`src/modules/ai-chat*.ts`) provides a conversational interface for creating and modifying maps via natural language. It is registered on `window.AiChat` for access from `public/` JS.
+
+| File | Role |
+|------|------|
+| `ai-chat.ts` | Public API, registers on `window` |
+| `ai-chat-controller.ts` | Chat state and message history management |
+| `ai-chat-commands.ts` | Command registry and execution |
+| `ai-chat-context.ts` | Extracts map state as LLM-friendly context |
+| `ai-chat-spatial.ts` | Spatial analysis helpers (`getSpatialSummary()`, `describeCoordinate()`) |
+| `ai-chat-types.ts` | Shared type definitions |
+
+Supports Ollama (local), OpenAI, and Anthropic as providers. Provider/model config is persisted in `localStorage` under `fmg-ai-chat-config`; chat history is persisted in `sessionStorage` under `fmg-ai-chat-history` (max 50 messages).
+
+## TypeScript Migration
+
+`TS_MIGRATION_PLAN.md` (repo root, untracked) documents a phased plan to migrate ~40,000 lines across ~74 files in `public/` to TypeScript. The established pattern: migrate file to `src/`, register on `window` for backward compatibility, then clean up globals in a final phase. All JS files currently communicate via `window` globals — no ES imports between `public/` files.
 
 ## Validation
 
