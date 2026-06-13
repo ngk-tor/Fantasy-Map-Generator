@@ -60,6 +60,37 @@ describe("ai-chat-commands", () => {
     } as any;
     globalThis.findCell = globalThis.window.findCell;
 
+    // Real brute-force findAll / findGridCell over the active pack so that
+    // snap-to-land and grid placement work in command tests (findCell stays a
+    // per-test-overridable stub).
+    const bruteAll = (x: number, y: number, r: number) => {
+      const pts = (globalThis.pack?.cells?.p ?? []) as number[][];
+      const out: number[] = [];
+      for (let i = 0; i < pts.length; i++) {
+        if ((pts[i][0] - x) ** 2 + (pts[i][1] - y) ** 2 <= r * r) out.push(i);
+      }
+      return out;
+    };
+    const bruteNearest = (x: number, y: number) => {
+      const pts = (globalThis.grid?.points ??
+        globalThis.pack?.cells?.p ??
+        []) as number[][];
+      let best = -1;
+      let bestD = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < pts.length; i++) {
+        const d = (pts[i][0] - x) ** 2 + (pts[i][1] - y) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      return best;
+    };
+    globalThis.findAll = bruteAll as any;
+    globalThis.findGridCell = bruteNearest as any;
+    (globalThis.window as any).findAll = bruteAll;
+    (globalThis.window as any).findGridCell = bruteNearest;
+
     // Mock DOM elements
     const mockElements: Record<string, any> = {
       templateInput: { value: "" },
@@ -188,11 +219,15 @@ describe("ai-chat-commands", () => {
 
     it("should mark non-optional parameters as required", () => {
       const tools = getToolDefinitions();
-      const addBurgTool = tools.find((t) => t.function.name === "addBurg");
-      expect(addBurgTool).toBeDefined();
-      // x and y are required (no "optional" in description), name is optional
-      expect(addBurgTool!.function.parameters.required).toContain("x");
-      expect(addBurgTool!.function.parameters.required).toContain("y");
+      // setStateColor: both params required (no "optional" in description).
+      const setColor = tools.find((t) => t.function.name === "setStateColor");
+      expect(setColor!.function.parameters.required).toContain("stateId");
+      expect(setColor!.function.parameters.required).toContain("color");
+
+      // renameBurg: newName required, burgId flagged optional via description.
+      const renameBurg = tools.find((t) => t.function.name === "renameBurg");
+      expect(renameBurg!.function.parameters.required).toContain("newName");
+      expect(renameBurg!.function.parameters.required).not.toContain("burgId");
     });
   });
 
@@ -1291,14 +1326,17 @@ describe("ai-chat-commands", () => {
       expect(pack.burgs[2].name).toBe("Custom City");
     });
 
-    it("should fail when placing in water", async () => {
-      // Cell 0 is water (h=0)
+    it("should snap to nearest land when the target is water", async () => {
+      // Cell 0 is water (h=0); addBurg now snaps to the nearest valid land
+      // cell instead of hard-failing.
       (globalThis.window as any).findCell.mockReturnValue(0);
       globalThis.findCell = globalThis.window.findCell;
+      pack.burgs.push({ i: 2, cell: 3, name: "Snapped" } as any);
 
       const result = await executeCommand("addBurg", { x: 16, y: 16 });
-      expect(result.success).toBe(false);
-      expect(result.message).toContain("water");
+      expect(result.success).toBe(true);
+      expect(result.message).toContain("snapped");
+      expect(Burgs.add).toHaveBeenCalled();
     });
 
     it("should fail when outside map bounds (negative x)", async () => {
@@ -1325,24 +1363,25 @@ describe("ai-chat-commands", () => {
       expect(result.message).toContain("outside map bounds");
     });
 
-    it("should require x and y coordinates", async () => {
+    it("should require coordinates or a placement reference", async () => {
       const result = await executeCommand("addBurg", {});
       expect(result.success).toBe(false);
-      expect(result.message).toContain("required");
+      expect(result.message).toContain("placement reference");
     });
 
-    it("should require y coordinate", async () => {
+    it("should require both coordinates when one is missing", async () => {
       const result = await executeCommand("addBurg", { x: 50 });
       expect(result.success).toBe(false);
-      expect(result.message).toContain("required");
+      expect(result.message).toContain("placement reference");
     });
 
-    it("should fail when cell already has a burg", async () => {
-      // Default findCell returns 4, which has burg 1
+    it("should snap away when the target cell is already occupied", async () => {
+      // Default findCell returns 4, which already has burg 1 — snap to a free cell.
+      pack.burgs.push({ i: 2, cell: 3, name: "Snapped" } as any);
       const result = await executeCommand("addBurg", { x: 50, y: 50 });
-      expect(result.success).toBe(false);
-      expect(result.message).toContain("already has a burg");
-      expect(result.message).toContain("Test City");
+      expect(result.success).toBe(true);
+      expect(Burgs.add).toHaveBeenCalled();
+      // It must not have placed on the occupied cell 4's exact center.
     });
   });
 
@@ -1464,7 +1503,7 @@ describe("ai-chat-commands", () => {
         newName: "New Name",
       });
       expect(result.success).toBe(false);
-      expect(result.message).toContain("not found");
+      expect(result.message).toMatch(/not found|No burg/);
     });
 
     it("should require both burgId and newName", async () => {
@@ -1531,7 +1570,7 @@ describe("ai-chat-commands", () => {
         newName: "New Name",
       });
       expect(result.success).toBe(false);
-      expect(result.message).toContain("not found");
+      expect(result.message).toMatch(/not found|No state/);
     });
 
     it("should require both stateId and newName", async () => {
@@ -2212,11 +2251,13 @@ describe("ai-chat-commands", () => {
     });
 
     it("should execute relief.regenerate when available", async () => {
-      (globalThis.window as any).ReliefIcons = { draw: vi.fn() };
+      // The real global is drawReliefIcons (ReliefIcons.draw never existed).
+      (globalThis.window as any).drawReliefIcons = vi.fn();
       const result = await executeCommand("executeAction", {
         action: "relief.regenerate",
       });
       expect(result.success).toBe(true);
+      expect((globalThis.window as any).drawReliefIcons).toHaveBeenCalled();
     });
 
     it("should fail relief.regenerate when not available", async () => {

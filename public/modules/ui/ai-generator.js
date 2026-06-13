@@ -374,12 +374,19 @@ async function chatWithOllama({modelName, messages, tools, onContent, onToolCall
     const body = {
       model: modelName,
       messages,
-      stream: true
+      stream: true,
+      // Deterministic decoding measurably reduces malformed tool calls on 7-8B
+      // local models. ChatConfig.temperature was previously dead.
+      options: {temperature: 0}
     };
 
     // Add tools if provided and requested (for models that support tool calling)
     if (includeTools && tools && tools.length > 0) {
       body.tools = tools;
+    } else if (tools && tools.length > 0) {
+      // Tool-less fallback path: constrain decoding to JSON so the model emits a
+      // parseable {"commands": [...]} envelope instead of free prose.
+      body.format = "json";
     }
 
     const response = await fetch("http://localhost:11434/api/chat", {

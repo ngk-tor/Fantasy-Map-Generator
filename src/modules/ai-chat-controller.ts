@@ -256,8 +256,12 @@ export class ChatController {
         : allToolDefs;
 
     let fullResponse = "";
-    const toolResults: Array<{ name: string; callId: string; result: string }> =
-      [];
+    const toolResults: Array<{
+      name: string;
+      callId: string;
+      result: string;
+      args: Record<string, unknown>;
+    }> = [];
 
     /** Maximum tool-calling rounds to prevent infinite loops */
     const MAX_TOOL_ROUNDS = 5;
@@ -283,6 +287,7 @@ export class ChatController {
             name: functionName,
             callId: toolCall.id,
             result: errorResult,
+            args: {},
           });
           return errorResult;
         }
@@ -307,6 +312,7 @@ export class ChatController {
               name: match.name,
               callId: toolCall.id,
               result: resultStr,
+              args: params,
             });
             return resultStr;
           }
@@ -318,6 +324,7 @@ export class ChatController {
             name: functionName,
             callId: toolCall.id,
             result: errorResult,
+            args: params,
           });
           return errorResult;
         }
@@ -331,6 +338,7 @@ export class ChatController {
           name: functionName,
           callId: toolCall.id,
           result: resultStr,
+          args: params,
         });
         return resultStr;
       };
@@ -528,7 +536,12 @@ export class ChatController {
    */
   private buildToolResultMessages(
     provider: string,
-    results: Array<{ name: string; callId: string; result: string }>,
+    results: Array<{
+      name: string;
+      callId: string;
+      result: string;
+      args: Record<string, unknown>;
+    }>,
   ): Array<Record<string, unknown>> {
     const getResultContent = (tr: { result: string }): string => {
       try {
@@ -540,12 +553,14 @@ export class ChatController {
     };
 
     if (provider === "ollama") {
-      // Ollama format: arguments must be an OBJECT, no id/type fields, no tool_call_id
+      // Ollama format: arguments must be an OBJECT, no id/type fields, no tool_call_id.
+      // Echo the REAL arguments so the model can see what it called with and
+      // self-correct across rounds (previously always {}).
       const assistantMsg: Record<string, unknown> = {
         role: "assistant",
         content: "",
         tool_calls: results.map((tr) => ({
-          function: { name: tr.name, arguments: {} },
+          function: { name: tr.name, arguments: tr.args },
         })),
       };
 
@@ -565,7 +580,7 @@ export class ChatController {
           type: "tool_use",
           id: tr.callId,
           name: tr.name,
-          input: {},
+          input: tr.args,
         })),
       };
 
@@ -588,7 +603,7 @@ export class ChatController {
       tool_calls: results.map((tr) => ({
         id: tr.callId,
         type: "function",
-        function: { name: tr.name, arguments: "{}" },
+        function: { name: tr.name, arguments: JSON.stringify(tr.args ?? {}) },
       })),
     };
 
@@ -605,53 +620,105 @@ export class ChatController {
    * Parse JSON commands from response text (fallback for models without tool calling).
    */
   private parseJsonCommands(text: string): ParsedCommand[] {
-    const commands: ParsedCommand[] = [];
-
-    const tryParse = (str: string): any => {
-      try {
-        let clean = str.trim();
-        clean = clean.replace(/,(\s*[}\]])/g, "$1");
-        clean = clean.replace(/'/g, '"');
-        return JSON.parse(clean);
-      } catch {
-        return null;
-      }
+    const collect = (json: any, into: ParsedCommand[]): void => {
+      if (!json) return;
+      if (Array.isArray(json.commands)) into.push(...json.commands);
+      else if (Array.isArray(json)) into.push(...json);
+      else if (json.name) into.push(json);
     };
 
-    const codeBlockRegex = /```(?:json)?\s*([\s\S]*?)\s*```/g;
-    let match;
-    while ((match = codeBlockRegex.exec(text)) !== null) {
-      const json = tryParse(match[1]);
-      if (json) {
-        if (Array.isArray(json.commands)) {
-          commands.push(...json.commands);
-        } else if (Array.isArray(json)) {
-          commands.push(...json);
-        } else if (json.name) {
-          commands.push(json);
+    // Prefer fenced blocks, then any balanced JSON object found inline.
+    const candidates = [
+      ...this.extractCodeFences(text),
+      ...this.extractBalancedObjects(text),
+    ];
+
+    const commands: ParsedCommand[] = [];
+    const seen = new Set<string>();
+    for (const candidate of candidates) {
+      const json = this.tryParseJson(candidate);
+      const before = commands.length;
+      collect(json, commands);
+      // De-duplicate (fences and balanced scan may overlap).
+      for (let i = before; i < commands.length; i++) {
+        const key = JSON.stringify(commands[i]);
+        if (seen.has(key)) {
+          commands.splice(i, 1);
+          i--;
+        } else {
+          seen.add(key);
         }
       }
     }
 
-    if (commands.length > 0) return commands;
+    return commands.filter((c) => c && typeof c.name === "string");
+  }
 
-    const commandsMatch = text.match(/\{"commands":\s*\[[\s\S]*?\]\}/);
-    if (commandsMatch) {
-      const json = tryParse(commandsMatch[0]);
-      if (json && Array.isArray(json.commands)) {
-        return json.commands;
+  /**
+   * Parse JSON, repairing only STRUCTURAL trailing commas. The old global
+   * single-quote→double-quote substitution corrupted any value containing an
+   * apostrophe ("King's Landing" → invalid) and is intentionally gone — the
+   * Ollama fallback now uses constrained `format: "json"` decoding instead.
+   */
+  private tryParseJson(str: string): any {
+    try {
+      return JSON.parse(str);
+    } catch {
+      try {
+        return JSON.parse(str.replace(/,(\s*[}\]])/g, "$1"));
+      } catch {
+        return null;
       }
     }
+  }
 
-    const singleCommandPattern =
-      /\{"name":\s*"(\w+)"(?:,\s*"params":\s*(\{[^}]*\}))?\}/g;
-    while ((match = singleCommandPattern.exec(text)) !== null) {
-      const name = match[1];
-      const params = match[2] ? tryParse(match[2]) : {};
-      commands.push({ name, params: params || {} });
+  /** Extract the inner text of every ```json fenced block. */
+  private extractCodeFences(text: string): string[] {
+    const out: string[] = [];
+    const regex = /```(?:json)?\s*([\s\S]*?)\s*```/g;
+    let match = regex.exec(text);
+    while (match !== null) {
+      out.push(match[1]);
+      match = regex.exec(text);
     }
+    return out;
+  }
 
-    return commands;
+  /**
+   * Scan for top-level balanced `{...}` objects, respecting string literals and
+   * escapes so braces inside strings don't break the balance count.
+   */
+  private extractBalancedObjects(text: string): string[] {
+    const out: string[] = [];
+    let depth = 0;
+    let start = -1;
+    let inString = false;
+    let escaped = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        if (depth === 0) start = i;
+        depth++;
+      } else if (ch === "}") {
+        if (depth > 0) {
+          depth--;
+          if (depth === 0 && start !== -1) {
+            out.push(text.slice(start, i + 1));
+            start = -1;
+          }
+        }
+      }
+    }
+    return out;
   }
 
   /**

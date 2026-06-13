@@ -188,7 +188,8 @@ describe("ai-chat-context", () => {
 
     it("should include entity overview for query intent", () => {
       const prompt = getSystemPrompt("query", "medium");
-      expect(prompt).toContain("STATES (id:name)");
+      expect(prompt).toContain("## STATES");
+      expect(prompt).toContain("## RIVERS");
     });
 
     it("should include JSON fallback instruction", () => {

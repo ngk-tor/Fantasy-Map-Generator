@@ -47,6 +47,11 @@ export interface ToolParameter {
   description: string;
   enum?: string[];
   items?: { type: string };
+  /**
+   * When true, the parameter is excluded from the generated `required` list.
+   * Preferred over the legacy "optional" description-substring heuristic.
+   */
+  optional?: boolean;
 }
 
 /** Command parsed from LLM response (JSON fallback) */
@@ -62,6 +67,12 @@ export interface CommandResult {
   data?: unknown;
   requiresConfirmation?: boolean;
   confirmationMessage?: string;
+  /**
+   * Set when a command could not act because a symbolic reference was
+   * ambiguous or unresolved. The controller relays the message so the model
+   * can ask the user / retry on the next round rather than guessing.
+   */
+  needsClarification?: boolean;
 }
 
 /** Command definition */

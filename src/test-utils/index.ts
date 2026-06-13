@@ -17,4 +17,6 @@
 
 export { createMinimalGrid } from "./fixtures/minimal-grid";
 export { createMinimalPack } from "./fixtures/minimal-pack";
+export { createSpatialPack } from "./fixtures/spatial-pack";
 export { resetGlobalMocks, setupGlobalMocks } from "./mocks/globals";
+export { setupSpatialMocks } from "./mocks/spatial";

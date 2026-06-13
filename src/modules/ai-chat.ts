@@ -150,6 +150,15 @@ class AiChatModule {
       row.appendChild(modelSelect);
       row.appendChild(refreshBtn);
       providerContainer.appendChild(row);
+
+      // Hint: tool-capable models give the most reliable map edits; others fall
+      // back to the JSON path.
+      const hint = document.createElement("div");
+      hint.id = "aiChatModelHint";
+      hint.style.cssText = "font-size:0.85em;opacity:0.7;margin:2px 0 0 80px";
+      hint.textContent =
+        "Recommended: qwen2.5:7b+ or llama3.1:8b+ (native tool support). Smaller models use the JSON fallback.";
+      providerContainer.appendChild(hint);
     }
   }
 

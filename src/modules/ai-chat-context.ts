@@ -7,6 +7,7 @@
  * Also handles intent classification and prompt optimization for different models.
  */
 
+import { classifyOctant } from "./ai-chat-spatial";
 import type { MapContext, ModelProfile, UserIntent } from "./ai-chat-types";
 
 /**
@@ -15,15 +16,41 @@ import type { MapContext, ModelProfile, UserIntent } from "./ai-chat-types";
 export function detectIntent(message: string): UserIntent {
   const msg = message.toLowerCase();
 
-  // Generation keywords
+  // Generation requires an explicit map-scale signal: a creation verb paired
+  // with a world-scale noun (or an unambiguous phrase). Bare "make"/"create"/
+  // "add" must NOT route here — that previously turned "make X bigger" into a
+  // map-destroying suggestion (see AI_CHAT_SPATIAL_PLAN.md Q2).
+  const genVerb = /\b(create|generate|make|build|regenerate)\b/.test(msg);
+  const worldNoun =
+    /\b(map|world|continent|realm|landmass|terrain|archipelago)\b/.test(msg);
   if (
-    msg.includes("create") ||
-    msg.includes("generate") ||
-    msg.includes("make") ||
     msg.includes("new map") ||
-    msg.includes("build a world")
+    msg.includes("start over") ||
+    msg.includes("start from scratch") ||
+    (genVerb && worldNoun)
   ) {
     return "generation";
+  }
+
+  // Modification verbs are checked before query so "rename the kingdom" doesn't
+  // get swallowed by the query branch, and before generation so "make bigger" wins.
+  if (
+    msg.includes("rename") ||
+    msg.includes("resize") ||
+    msg.includes("add ") ||
+    msg.includes("remove") ||
+    msg.includes("delete") ||
+    msg.includes("change") ||
+    msg.includes("set ") ||
+    msg.includes("move") ||
+    msg.includes("color") ||
+    msg.includes("bigger") ||
+    msg.includes("smaller") ||
+    msg.includes("raise") ||
+    msg.includes("create ") ||
+    msg.includes("make ")
+  ) {
+    return "modification";
   }
 
   // Query keywords
@@ -37,19 +64,6 @@ export function detectIntent(message: string): UserIntent {
     msg.includes("find")
   ) {
     return "query";
-  }
-
-  // Modification keywords
-  if (
-    msg.includes("rename") ||
-    msg.includes("add") ||
-    msg.includes("remove") ||
-    msg.includes("change") ||
-    msg.includes("set") ||
-    msg.includes("move") ||
-    msg.includes("color")
-  ) {
-    return "modification";
   }
 
   // Navigation keywords
@@ -132,7 +146,15 @@ function getStatesOverview(limit = 100): string {
       .slice(0, limit)
       .map((s) => {
         const capital = pack.burgs.find((b) => b.i === s.capital);
-        return `${s.i}:${s.name}${capital ? ` (capital: ${capital.name})` : ""}`;
+        // Surface capital burg id, octant (from pole), and size so "largest" and
+        // "north-west" are answerable from context even without a tool call.
+        const capInfo = capital ? `capital: ${capital.name}#${capital.i}` : "";
+        const octant = Array.isArray(s.pole)
+          ? classifyOctant(s.pole[0], s.pole[1])
+          : "";
+        const size = s.cells ? `${s.cells} cells` : "";
+        const meta = [capInfo, octant, size].filter(Boolean).join(", ");
+        return `${s.i}:${s.name}${meta ? ` (${meta})` : ""}`;
       })
       .join("; ") +
     (activeStates.length > limit
@@ -318,45 +340,46 @@ EXAMPLE: {"name": "toggleLayer", "params": {"layerName": "routes"}}`;
  * Get recommended tools for intent.
  */
 export function getToolsForIntent(intent: UserIntent): string[] {
-  // Query tools needed by almost every intent (to look up entities before acting)
+  // Lookup + spatial tools are merged into EVERY intent. Intent only adds
+  // mutation tools; it never removes the model's ability to look at the map
+  // (the old behavior stripped findState/whatIsAt from generation, stranding
+  // the small-model prompt that ordered "call a lookup tool first").
   const lookupTools = [
     "getEntityList",
     "findBurg",
     "findState",
+    "findRiver",
     "findRegion",
+    "findStatesInRegion",
     "describeState",
     "describeBurg",
+    "describeRiver",
+    "whatIsAt",
+    "describeMapGeography",
+    "getMapStats",
+    "listStates",
+    "listBurgs",
   ];
   const commonTools = ["executeAction"];
 
   switch (intent) {
     case "generation":
-      return [
-        "configureAndGenerate",
-        "newMap",
-        "describeMapGeography",
-        "getMapStats",
-        ...commonTools,
-      ];
+      return [...lookupTools, "configureAndGenerate", "newMap", ...commonTools];
     case "query":
-      return [
-        ...lookupTools,
-        "getMapStats",
-        "describeMapGeography",
-        "whatIsAt",
-        "listStates",
-        "listBurgs",
-        ...commonTools,
-      ];
+      return [...lookupTools, ...commonTools];
     case "modification":
       return [
         ...lookupTools,
         "renameState",
         "renameBurg",
+        "renameRiver",
+        "setRiverName",
         "addBurg",
         "removeBurg",
         "moveBurg",
+        "resizeBurg",
         "setBurgPopulation",
+        "addMountainRange",
         "reassignBurgState",
         "setStateCapital",
         "setStateColor",
@@ -365,7 +388,6 @@ export function getToolsForIntent(intent: UserIntent): string[] {
         "renameReligion",
         "addMarker",
         "removeMarker",
-        "setRiverName",
         ...commonTools,
       ];
     case "navigation":
@@ -390,9 +412,10 @@ export function getSystemPrompt(
 ): string {
   const ctx = getMapContext();
 
-  // Adjust limits based on profile
+  // Adjust limits based on profile. Small-profile caps raised to 10/10 and the
+  // RIVERS section now included (it's tiny, ~80 tokens) so "near river X" works.
   const limits = {
-    small: { states: 5, burgs: 5, cultures: 5, religions: 5, other: 0 },
+    small: { states: 10, burgs: 10, cultures: 5, religions: 5, other: 10 },
     medium: { states: 20, burgs: 20, cultures: 10, religions: 10, other: 10 },
     large: { states: 100, burgs: 100, cultures: 50, religions: 50, other: 50 },
   }[profile];
@@ -404,7 +427,7 @@ export function getSystemPrompt(
     // Minimal entity context for generation
     entities = "Current map will be replaced.";
   } else {
-    entities = `## STATES (id:name)
+    entities = `## STATES (id:name (capital, region, size))
 ${getStatesOverview(limits.states)}
 
 ## MAJOR BURGS (id:name)
@@ -414,16 +437,16 @@ ${getMajorBurgsOverview(limits.burgs)}
 ${getCulturesOverview(limits.cultures)}
 
 ## RELIGIONS (id:name)
-${getReligionsOverview(limits.religions)}`;
+${getReligionsOverview(limits.religions)}
+
+## RIVERS (id:name)
+${getRiversOverview(limits.other)}`;
 
     if (profile !== "small") {
       entities += `
 
 ## PROVINCES (id:name)
 ${getProvincesOverview(limits.other)}
-
-## RIVERS (id:name)
-${getRiversOverview(limits.other)}
 
 ## MARKERS
 ${getMarkersOverview(limits.other)}`;
@@ -531,12 +554,18 @@ export function getStateDetails(stateId: number): string {
   );
   const capital = pack.burgs.find((b) => b.i === state.capital);
   const culture = pack.cultures[state.culture || 0];
+  const octant = Array.isArray(state.pole)
+    ? classifyOctant(state.pole[0], state.pole[1])
+    : "Unknown";
 
   return `State: ${state.name} (ID: ${state.i})
+- Full name: ${state.fullName || state.name}
 - Form: ${state.form || "Unknown"}
-- Capital: ${capital ? capital.name : "None"}
+- Capital: ${capital ? `${capital.name} (burg ${capital.i})` : "None"}
 - Culture: ${culture ? culture.name : "None"}
 - Burgs: ${burgs.length}
+- Region: ${octant}
+- Size: ${state.cells ?? "?"} cells, area ${state.area ?? "?"}
 - Color: ${state.color || "N/A"}
 - Locked: ${state.lock ? "Yes" : "No"}`;
 }

@@ -1031,17 +1031,21 @@ describe("ai-chat-controller", () => {
       expect(onCommandExecuted).toHaveBeenCalled();
     });
 
-    it("should handle single quotes in JSON", async () => {
+    it("preserves apostrophes in string values (no quote corruption)", async () => {
+      // The old global single-quote→double-quote repair corrupted any value
+      // containing an apostrophe. Proper JSON with an apostrophe must survive.
       const onCommandExecuted = vi.fn();
 
       (globalThis.chatWithAI as any).mockImplementation(
         async ({ onContent }: any) => {
-          onContent("```json\n{'name': 'listStates', 'params': {}}\n```");
+          onContent(
+            '```json\n{"name": "renameBurg", "params": {"burgId": 1, "newName": "King\'s Landing"}}\n```',
+          );
           return { toolCalls: [] };
         },
       );
 
-      await controller.sendMessage("List states", {
+      await controller.sendMessage("Rename burg", {
         onContent: () => {},
         onCommandExecuted,
         onError: () => {},
@@ -1049,6 +1053,8 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalled();
+      // The burg was renamed with the apostrophe intact (not mangled).
+      expect(globalThis.pack.burgs[1].name).toBe("King's Landing");
     });
 
     it("should skip fallback if native tool calls were used", async () => {
@@ -1155,6 +1161,99 @@ describe("ai-chat-controller", () => {
       });
 
       expect(onCommandExecuted).toHaveBeenCalled();
+    });
+
+    it("extracts a balanced JSON object embedded in surrounding prose", async () => {
+      const onCommandExecuted = vi.fn();
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent(
+            'Sure! I will list the states now: {"name": "listStates", "params": {}} — done.',
+          );
+          return { toolCalls: [] };
+        },
+      );
+
+      await controller.sendMessage("List states", {
+        onContent: () => {},
+        onCommandExecuted,
+        onError: () => {},
+        onDone: () => {},
+      });
+
+      expect(onCommandExecuted).toHaveBeenCalled();
+    });
+
+    it("does not double-execute when the same command appears in a fence", async () => {
+      const onCommandExecuted = vi.fn();
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ onContent }: any) => {
+          onContent('```json\n{"name": "listStates", "params": {}}\n```');
+          return { toolCalls: [] };
+        },
+      );
+
+      await controller.sendMessage("List states", {
+        onContent: () => {},
+        onCommandExecuted,
+        onError: () => {},
+        onDone: () => {},
+      });
+
+      expect(onCommandExecuted).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Tool-result argument echo", () => {
+    it("echoes the real call arguments back to the model (Ollama)", async () => {
+      const sentMessages: any[] = [];
+      let round = 0;
+      (globalThis.chatWithAI as any).mockImplementation(
+        async ({ messages, onToolCall }: any) => {
+          round++;
+          sentMessages.push(messages);
+          if (round === 1) {
+            await onToolCall({
+              id: "call_1",
+              type: "function",
+              function: {
+                name: "describeState",
+                arguments: JSON.stringify({ stateId: 1 }),
+              },
+            });
+            return {
+              toolCalls: [
+                {
+                  id: "call_1",
+                  type: "function",
+                  function: {
+                    name: "describeState",
+                    arguments: JSON.stringify({ stateId: 1 }),
+                  },
+                },
+              ],
+            };
+          }
+          return { toolCalls: [] };
+        },
+      );
+
+      await controller.sendMessage("Describe state 1", {
+        onContent: () => {},
+        onError: () => {},
+        onDone: () => {},
+      });
+
+      // The follow-up round's messages must contain the assistant tool_call with
+      // the REAL arguments (stateId: 1), not an empty object.
+      const followUp = sentMessages[1];
+      const assistantToolMsg = followUp.find(
+        (m: any) => m.role === "assistant" && m.tool_calls,
+      );
+      expect(assistantToolMsg).toBeDefined();
+      expect(assistantToolMsg.tool_calls[0].function.arguments).toMatchObject({
+        stateId: 1,
+      });
     });
   });
 

@@ -13,10 +13,17 @@ import {
   getStateDetails,
   getStatesSummary,
 } from "./ai-chat-context";
+import { failureToResult, resolveOne } from "./ai-chat-resolve";
 import {
+  corridorBetween,
   describeCoordinate,
   findRegionByDescription,
   getSpatialSummary,
+  pickCellInState,
+  pickCellNearBurg,
+  pickCellNearRiver,
+  snapToValidLand,
+  statesInRegion,
 } from "./ai-chat-spatial";
 import type {
   CommandDefinition,
@@ -51,6 +58,14 @@ declare global {
   var options: any; // MapOptions
   var changeCultureSet: () => void;
   var applyOption: (element: HTMLElement, value: any, name?: string) => void;
+
+  // Renderers/derived-layer functions used by spatial commands that are not
+  // declared in src/types/global.ts. (HeightmapGenerator, Biomes, Burgs, States,
+  // grid, layerIsOn, drawBurgIcon/Label, drawStateLabels, drawReliefIcons,
+  // drawHeightmap, populationRate, urbanization are already globally typed.)
+  var drawBiomes: () => void;
+  var calculateTemperatures: () => void;
+  var rankCells: () => void;
 }
 
 /**
@@ -80,6 +95,100 @@ export function getAllCommands(): CommandDefinition[] {
 }
 
 /**
+ * Coerce and remap params against a command's declared schema before execution.
+ *
+ * Small local models routinely send numbers as strings and mistype parameter
+ * keys. Repairing both here (rather than only on a "required" failure) means the
+ * command body sees clean input and the 5-round tool loop is not wasted on
+ * trivially-fixable calls.
+ */
+export function coerceParams(
+  command: CommandDefinition,
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const schema = command.parameters;
+  const keys = Object.keys(schema);
+  const out: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(params)) {
+    let targetKey = key;
+    if (!schema[key]) {
+      // Remap an unknown key to the closest declared one.
+      const lower = key.toLowerCase();
+      const remap =
+        keys.find((k) => k.toLowerCase() === lower) ||
+        keys.find(
+          (k) =>
+            k.toLowerCase().includes(lower) || lower.includes(k.toLowerCase()),
+        );
+      if (remap) targetKey = remap;
+    }
+
+    const def = schema[targetKey];
+    let coerced = value;
+    if (def?.type === "number" && typeof value === "string" && value.trim()) {
+      const n = Number(value);
+      if (!Number.isNaN(n)) coerced = n;
+    } else if (def?.type === "boolean" && typeof value === "string") {
+      if (value === "true") coerced = true;
+      else if (value === "false") coerced = false;
+    }
+    out[targetKey] = coerced;
+  }
+
+  return out;
+}
+
+import type {
+  ResolvableType,
+  ResolveFailure,
+  ResolveSuccess,
+} from "./ai-chat-resolve";
+
+/**
+ * Resolve a command's target entity from either a numeric id or a name. Lets
+ * every entity command accept a human name ("Avaria") or an id (3) transparently.
+ */
+function resolveRef(
+  type: ResolvableType,
+  ref: unknown,
+  label = type,
+): ResolveSuccess | ResolveFailure {
+  if (ref === undefined || ref === null || ref === "") {
+    return {
+      ok: false,
+      needsClarification: false,
+      message: `A ${label} name or id is required.`,
+    };
+  }
+
+  const asNum =
+    typeof ref === "number"
+      ? ref
+      : /^\d+$/.test(String(ref))
+        ? Number(ref)
+        : Number.NaN;
+
+  if (!Number.isNaN(asNum)) {
+    const entity =
+      type === "river"
+        ? (pack.rivers || []).find((r: any) => r.i === asNum)
+        : type === "state"
+          ? pack.states[asNum]
+          : type === "burg"
+            ? pack.burgs[asNum]
+            : type === "culture"
+              ? pack.cultures[asNum]
+              : pack.religions[asNum];
+    if (entity && entity.i && !entity.removed) {
+      return { ok: true, id: entity.i, name: entity.name, entity };
+    }
+  }
+
+  return resolveOne(type, String(ref), label);
+}
+
+/**
  * Execute a command by name with parameters.
  */
 export async function executeCommand(
@@ -102,7 +211,7 @@ export async function executeCommand(
   }
 
   try {
-    return await command.execute(params);
+    return await command.execute(coerceParams(command, params));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     return { success: false, message: `Command failed: ${message}` };
@@ -121,8 +230,14 @@ export function getToolDefinitions(): ToolDefinition[] {
       parameters: {
         type: "object",
         properties: cmd.parameters,
+        // A param is required unless it is explicitly flagged optional or its
+        // description says so (case-insensitive — the old check missed "Optional").
         required: Object.entries(cmd.parameters)
-          .filter(([, param]) => !param.description.includes("optional"))
+          .filter(
+            ([, param]) =>
+              !param.optional &&
+              !param.description.toLowerCase().includes("optional"),
+          )
           .map(([name]) => name),
       },
     },
@@ -438,7 +553,10 @@ registerCommand({
     // @ts-expect-error
     if (typeof drawBorders === "function") drawBorders();
     // @ts-expect-error
-    if (typeof BurgsAndStates !== "undefined" && typeof BurgsAndStates.drawStateLabels === "function")
+    if (
+      typeof BurgsAndStates !== "undefined" &&
+      typeof BurgsAndStates.drawStateLabels === "function"
+    )
       BurgsAndStates.drawStateLabels();
 
     // Update legend/UI if needed (simplified)
@@ -487,7 +605,10 @@ registerCommand({
 
     // Update labels if visible
     // @ts-expect-error
-    if (typeof BurgsAndStates !== "undefined" && typeof BurgsAndStates.drawStateLabels === "function")
+    if (
+      typeof BurgsAndStates !== "undefined" &&
+      typeof BurgsAndStates.drawStateLabels === "function"
+    )
       BurgsAndStates.drawStateLabels();
 
     return {
@@ -668,7 +789,8 @@ function getEntityListByType(
         return { success: true, message: "No provinces found." };
       const lines = items.slice(0, limit).map((p) => {
         const state = pack.states[p.state || 0];
-        const capital = pack.burgs[p.center || 0];
+        // p.burg is the province capital burg id; p.center is a cell id.
+        const capital = pack.burgs[p.burg || 0];
         return `- ${p.name} (ID: ${p.i}): state=${state?.name || "?"}, capital=${capital?.name || "none"}, color=${p.color}${p.lock ? " [LOCKED]" : ""}`;
       });
       return {
@@ -898,32 +1020,82 @@ registerCommand({
 
 registerCommand({
   name: "addBurg",
-  description: "Add a new burg (city/settlement) at the specified coordinates",
+  description:
+    "Add a new burg (city/settlement). Place it by coordinates (x, y) OR by a symbolic reference: nearRiver (river name), nearBurg (burg name), or inState (state name). Resolution and a snap-to-valid-land fallback are handled server-side.",
   parameters: {
-    x: {
-      type: "number",
-      description: "X coordinate on the map",
-    },
-    y: {
-      type: "number",
-      description: "Y coordinate on the map",
-    },
-    name: {
+    x: { type: "number", description: "Optional X coordinate on the map" },
+    y: { type: "number", description: "Optional Y coordinate on the map" },
+    nearRiver: {
       type: "string",
-      description: "Optional name for the burg",
+      description: "Optional river name to place the burg next to",
     },
+    nearBurg: {
+      type: "string",
+      description: "Optional burg name to place the new burg near",
+    },
+    inState: {
+      type: "string",
+      description: "Optional state name to place the burg inside",
+    },
+    name: { type: "string", description: "Optional name for the burg" },
   },
   requiresConfirmation: false,
   execute: (params) => {
-    const x = params.x as number;
-    const y = params.y as number;
     const name = params.name as string | undefined;
+    let x = params.x as number | undefined;
+    let y = params.y as number | undefined;
+    let placement = "";
 
-    if (x === undefined || y === undefined) {
-      return { success: false, message: "x and y coordinates are required" };
+    // --- Symbolic placement: resolve a reference to a concrete cell ---
+    if (params.nearRiver !== undefined) {
+      const r = resolveOne("river", String(params.nearRiver), "river");
+      if (!r.ok) return failureToResult(r);
+      const pick = pickCellNearRiver(r.id);
+      if (!pick) {
+        return {
+          success: false,
+          message: `No free land cell next to river ${r.name}.`,
+        };
+      }
+      x = pick.x;
+      y = pick.y;
+      placement = ` next to river ${r.name}`;
+    } else if (params.nearBurg !== undefined) {
+      const r = resolveOne("burg", String(params.nearBurg), "burg");
+      if (!r.ok) return failureToResult(r);
+      const pick = pickCellNearBurg(r.id);
+      if (!pick) {
+        return {
+          success: false,
+          message: `No free land cell next to ${r.name}.`,
+        };
+      }
+      x = pick.x;
+      y = pick.y;
+      placement = ` near ${r.name}`;
+    } else if (params.inState !== undefined) {
+      const r = resolveOne("state", String(params.inState), "state");
+      if (!r.ok) return failureToResult(r);
+      const pick = pickCellInState(r.id);
+      if (!pick) {
+        return {
+          success: false,
+          message: `No free land cell inside ${r.name}.`,
+        };
+      }
+      x = pick.x;
+      y = pick.y;
+      placement = ` in ${r.name}`;
     }
 
-    // Validate coordinates are within map bounds
+    if (x === undefined || y === undefined) {
+      return {
+        success: false,
+        message:
+          "Provide coordinates (x, y) or a placement reference (nearRiver, nearBurg, or inState).",
+      };
+    }
+
     if (x < 0 || x > graphWidth || y < 0 || y > graphHeight) {
       return {
         success: false,
@@ -931,48 +1103,41 @@ registerCommand({
       };
     }
 
-    // Find cell at coordinates and check if it's land
-    const cellId = window.findCell(x, y);
-    if (cellId === undefined) {
-      return { success: false, message: "Could not find cell at coordinates" };
-    }
-
-    if (pack.cells.h[cellId] < 20) {
+    // Snap to the nearest valid (land, unoccupied) cell instead of hard-failing.
+    const snap = snapToValidLand(x, y);
+    if (!snap) {
       return {
         success: false,
-        message: "Cannot place burg in water. Choose a land location.",
+        message: `Could not find free land near (${Math.round(x)}, ${Math.round(y)}). Try a different location.`,
       };
     }
+    const snapNote =
+      snap.distance > 1
+        ? ` (snapped ${Math.round(snap.distance)}px to the nearest free land)`
+        : "";
+    x = snap.x;
+    y = snap.y;
 
-    // Check if cell already has a burg
-    if (pack.cells.burg[cellId]) {
-      const existingBurg = pack.burgs[pack.cells.burg[cellId]];
-      return {
-        success: false,
-        message: `Cell already has a burg: ${existingBurg.name}`,
-      };
-    }
-
-    // Add the burg
     const burgId = Burgs.add([x, y]);
+    if (!burgId) {
+      return { success: false, message: "Failed to create burg." };
+    }
 
-    // Set custom name if provided
-    if (name && burgId) {
+    if (name) {
       pack.burgs[burgId].name = name;
-      // Update the label
       const labelElement = document.querySelector(
         `#burgLabels text[data-id="${burgId}"]`,
       );
-      if (labelElement) {
-        labelElement.textContent = name;
-      }
+      if (labelElement) labelElement.textContent = name;
     }
 
     const burg = pack.burgs[burgId];
+    // Adjacency is verified (we placed on a real, snapped cell) — report it.
+    const where = describeCoordinate(x, y);
     return {
       success: true,
-      message: `Added burg "${burg.name}" (ID: ${burgId}) at (${Math.round(x)}, ${Math.round(y)})`,
-      data: { burgId, name: burg.name },
+      message: `Added burg "${burg.name}" (ID: ${burgId})${placement} at (${Math.round(x)}, ${Math.round(y)})${snapNote}. ${where}`,
+      data: { burgId, name: burg.name, x, y },
     };
   },
 });
@@ -1025,11 +1190,15 @@ registerCommand({
 
 registerCommand({
   name: "renameBurg",
-  description: "Rename a burg",
+  description: "Rename a burg (city/settlement)",
   parameters: {
+    burg: {
+      type: "string",
+      description: "Name or ID of the burg to rename",
+    },
     burgId: {
       type: "number",
-      description: "ID of the burg to rename",
+      description: "Optional ID of the burg (alternative to burg)",
     },
     newName: {
       type: "string",
@@ -1038,17 +1207,14 @@ registerCommand({
   },
   requiresConfirmation: false,
   execute: (params) => {
-    const burgId = params.burgId as number;
     const newName = params.newName as string;
-
-    if (burgId === undefined || !newName) {
-      return { success: false, message: "burgId and newName are required" };
+    if (!newName) {
+      return { success: false, message: "newName is required" };
     }
 
-    const burg = pack.burgs[burgId];
-    if (!burg || !burg.i || burg.removed) {
-      return { success: false, message: `Burg with ID ${burgId} not found` };
-    }
+    const ref = resolveRef("burg", params.burg ?? params.burgId, "burg");
+    if (!ref.ok) return failureToResult(ref);
+    const burg = ref.entity;
 
     if (burg.lock) {
       return {
@@ -1060,17 +1226,15 @@ registerCommand({
     const oldName = burg.name;
     burg.name = newName;
 
-    // Update the label
     const labelElement = document.querySelector(
-      `#burgLabels text[data-id="${burgId}"]`,
+      `#burgLabels text[data-id="${burg.i}"]`,
     );
-    if (labelElement) {
-      labelElement.textContent = newName;
-    }
+    if (labelElement) labelElement.textContent = newName;
 
     return {
       success: true,
       message: `Renamed burg "${oldName}" to "${newName}"`,
+      data: { burgId: burg.i, newName },
     };
   },
 });
@@ -1079,13 +1243,35 @@ registerCommand({
 // STATE COMMANDS
 // ============================================================================
 
+/** Recompose a state's fullName after its short name changes. */
+function composeStateFullName(state: any, newName: string): string {
+  if (typeof States?.getFullName === "function") {
+    try {
+      return States.getFullName({ ...state, name: newName });
+    } catch {
+      // fall through to the simple form
+    }
+  }
+  return state.formName ? `${state.formName} of ${newName}` : newName;
+}
+
 registerCommand({
   name: "renameState",
-  description: "Rename a state/nation",
+  description:
+    "Rename a state/nation. Identify it by name, ID, or compass direction (e.g. 'north-west').",
   parameters: {
+    state: {
+      type: "string",
+      description: "Name or ID of the state to rename",
+    },
     stateId: {
       type: "number",
-      description: "ID of the state to rename",
+      description: "Optional ID of the state (alternative to state)",
+    },
+    direction: {
+      type: "string",
+      description:
+        "Optional compass region to locate the state (e.g. 'north-west', 'south')",
     },
     newName: {
       type: "string",
@@ -1094,16 +1280,42 @@ registerCommand({
   },
   requiresConfirmation: false,
   execute: (params) => {
-    const stateId = params.stateId as number;
     const newName = params.newName as string;
-
-    if (stateId === undefined || !newName) {
-      return { success: false, message: "stateId and newName are required" };
+    if (!newName) {
+      return { success: false, message: "newName is required" };
     }
 
-    const state = pack.states[stateId];
-    if (!state || !state.i || state.removed) {
-      return { success: false, message: `State with ID ${stateId} not found` };
+    // Resolve target: explicit name/id first, else compass direction.
+    let state: any;
+    const ref = params.state ?? params.stateId;
+    if (ref !== undefined && ref !== "") {
+      const resolved = resolveRef("state", ref, "state");
+      if (!resolved.ok) return failureToResult(resolved);
+      state = resolved.entity;
+    } else if (params.direction !== undefined) {
+      const inRegion = statesInRegion(String(params.direction));
+      if (inRegion.length === 0) {
+        return {
+          success: false,
+          message: `No state found in the ${params.direction}.`,
+        };
+      }
+      if (inRegion.length > 1) {
+        return {
+          success: false,
+          needsClarification: true,
+          message: `Multiple states in the ${params.direction}: ${inRegion
+            .map((s) => `${s.id}:${s.name}`)
+            .join(", ")}. Which one?`,
+          data: { candidates: inRegion },
+        };
+      }
+      state = pack.states[inRegion[0].id];
+    } else {
+      return {
+        success: false,
+        message: "Provide a state name, id, or direction.",
+      };
     }
 
     if (state.lock) {
@@ -1115,18 +1327,16 @@ registerCommand({
 
     const oldName = state.name;
     state.name = newName;
+    // Keep the canonical full name in sync (states-editor.js:443-462 pattern).
+    state.fullName = composeStateFullName(state, newName);
 
-    // Update state labels if visible
-    const labelElement = document.querySelector(
-      `#states text[data-id="${stateId}"]`,
-    );
-    if (labelElement) {
-      labelElement.textContent = newName;
-    }
+    // The dead `#states text[data-id]` DOM patch is replaced by the renderer.
+    if (typeof drawStateLabels === "function") drawStateLabels([state.i]);
 
     return {
       success: true,
-      message: `Renamed state "${oldName}" to "${newName}"`,
+      message: `Renamed state "${oldName}" to "${newName}" (${state.fullName})`,
+      data: { stateId: state.i, newName, fullName: state.fullName },
     };
   },
 });
@@ -1162,7 +1372,10 @@ registerCommand({
     // @ts-expect-error
     if (typeof drawBorders === "function") drawBorders();
     // @ts-expect-error
-    if (typeof BurgsAndStates !== "undefined" && typeof BurgsAndStates.drawStateLabels === "function")
+    if (
+      typeof BurgsAndStates !== "undefined" &&
+      typeof BurgsAndStates.drawStateLabels === "function"
+    )
       BurgsAndStates.drawStateLabels();
 
     return {
@@ -1422,7 +1635,11 @@ registerCommand({
     }
 
     const matches = pack.states.filter(
-      (s) => s.i && !s.removed && s.name?.toLowerCase().includes(name),
+      (s) =>
+        s.i &&
+        !s.removed &&
+        (s.name?.toLowerCase().includes(name) ||
+          s.fullName?.toLowerCase().includes(name)),
     );
 
     if (matches.length === 0) {
@@ -1685,11 +1902,12 @@ const SAFE_ACTIONS: Record<
     description: "Regenerate relief icons (mountains, hills, etc.)",
     requiresConfirmation: false,
     execute: () => {
-      if (typeof (window as any).ReliefIcons?.draw === "function") {
-        (window as any).ReliefIcons.draw();
+      // The real global is window.drawReliefIcons; ReliefIcons.draw never existed.
+      if (typeof (window as any).drawReliefIcons === "function") {
+        (window as any).drawReliefIcons();
         return { success: true, message: "Regenerated relief icons" };
       }
-      return { success: false, message: "ReliefIcons.draw not available" };
+      return { success: false, message: "drawReliefIcons not available" };
     },
   },
 
@@ -1791,9 +2009,13 @@ registerCommand({
   name: "moveBurg",
   description: "Move a burg to new coordinates",
   parameters: {
+    burg: {
+      type: "string",
+      description: "Name or ID of the burg to move",
+    },
     burgId: {
       type: "number",
-      description: "ID of the burg to move",
+      description: "Optional ID of the burg (alternative to burg)",
     },
     x: {
       type: "number",
@@ -1806,27 +2028,20 @@ registerCommand({
   },
   requiresConfirmation: true,
   execute: (params) => {
-    const burgId = params.burgId as number;
     const x = params.x as number;
     const y = params.y as number;
 
-    if (burgId === undefined || x === undefined || y === undefined) {
-      return { success: false, message: "burgId, x, and y are required" };
+    if (x === undefined || y === undefined) {
+      return { success: false, message: "x and y are required" };
     }
 
-    if (
-      !pack.burgs[burgId] ||
-      !pack.burgs[burgId].i ||
-      pack.burgs[burgId].removed
-    ) {
-      return { success: false, message: `Burg ${burgId} not found or removed` };
-    }
+    const ref = resolveRef("burg", params.burg ?? params.burgId, "burg");
+    if (!ref.ok) return failureToResult(ref);
+    const burg = ref.entity;
+    const burgId = burg.i;
 
-    if (pack.burgs[burgId].lock) {
-      return {
-        success: false,
-        message: `Burg "${pack.burgs[burgId].name}" is locked`,
-      };
+    if (burg.lock) {
+      return { success: false, message: `Burg "${burg.name}" is locked` };
     }
 
     if (x < 0 || x > graphWidth || y < 0 || y > graphHeight) {
@@ -1836,77 +2051,109 @@ registerCommand({
       };
     }
 
-    const cellId = window.findCell(x, y);
-    if (cellId === undefined || pack.cells.h[cellId] < 20) {
+    const target = window.findCell(x, y);
+    if (target === undefined || pack.cells.h[target] < 20) {
       return {
         success: false,
         message: "Target location is in water. Choose a land location.",
       };
     }
+    // Reject an already-occupied target (unless it's this burg's own cell).
+    const occupant = pack.cells.burg[target];
+    if (occupant && occupant !== burgId) {
+      return {
+        success: false,
+        message: `Target cell already has a burg: ${pack.burgs[occupant]?.name}.`,
+      };
+    }
 
-    const burg = pack.burgs[burgId];
     const oldX = burg.x;
     const oldY = burg.y;
+    const oldCell = burg.cell;
+
+    // Clear the stale raster entry on the old cell before moving.
+    if (oldCell !== undefined && pack.cells.burg[oldCell] === burgId) {
+      pack.cells.burg[oldCell] = 0;
+    }
 
     burg.x = x;
     burg.y = y;
-    burg.cell = cellId;
-    pack.cells.burg[cellId] = burgId;
+    burg.cell = target;
+    pack.cells.burg[target] = burgId;
 
-    // Re-render
     if (typeof drawBurgIcons === "function") drawBurgIcons();
     if (typeof drawBurgLabels === "function") drawBurgLabels();
 
     return {
       success: true,
       message: `Moved burg "${burg.name}" from (${Math.round(oldX!)}, ${Math.round(oldY!)}) to (${Math.round(x)}, ${Math.round(y)})`,
+      data: { burgId, x, y },
     };
   },
 });
 
+/** Displayed (people) ↔ stored population conversion (burg-editor.js:70,156). */
+function displayedPopulation(stored: number): number {
+  return Math.round(stored * (populationRate ?? 1000) * (urbanization ?? 1));
+}
+function storedFromDisplayed(displayed: number): number {
+  return displayed / (populationRate ?? 1000) / (urbanization ?? 1);
+}
+
 registerCommand({
   name: "setBurgPopulation",
-  description: "Set the population of a burg",
+  description:
+    "Set the population of a burg (as a real people count, e.g. 5200). The burg's size group and icon are recomputed.",
   parameters: {
+    burg: { type: "string", description: "Name or ID of the burg" },
     burgId: {
       type: "number",
-      description: "ID of the burg",
+      description: "Optional ID of the burg (alternative to burg)",
     },
     population: {
       type: "number",
-      description:
-        "New population value (in thousands, e.g. 5.2 means 5200 people)",
+      description: "New population as a real people count (e.g. 5200)",
     },
   },
   requiresConfirmation: false,
   execute: (params) => {
-    const burgId = params.burgId as number;
     const population = params.population as number;
-
-    if (burgId === undefined || population === undefined) {
-      return { success: false, message: "burgId and population are required" };
+    if (population === undefined) {
+      return { success: false, message: "population is required" };
     }
-
-    if (
-      !pack.burgs[burgId] ||
-      !pack.burgs[burgId].i ||
-      pack.burgs[burgId].removed
-    ) {
-      return { success: false, message: `Burg ${burgId} not found or removed` };
-    }
-
     if (population < 0) {
       return { success: false, message: "Population cannot be negative" };
     }
 
-    const burg = pack.burgs[burgId];
-    const oldPop = burg.population;
-    burg.population = population;
+    const ref = resolveRef("burg", params.burg ?? params.burgId, "burg");
+    if (!ref.ok) return failureToResult(ref);
+    const burg = ref.entity;
+
+    if (burg.lock) {
+      return {
+        success: false,
+        message: `Burg "${burg.name}" is locked and cannot be changed`,
+      };
+    }
+
+    const oldDisplayed = displayedPopulation(burg.population ?? 0);
+    const oldGroup = burg.group;
+    burg.population = storedFromDisplayed(population);
+
+    // Recompute the size group from the new population and re-render.
+    if (typeof Burgs?.changeGroup === "function") {
+      Burgs.changeGroup(burg, null);
+    }
+    const promoted = burg.group && burg.group !== oldGroup;
 
     return {
       success: true,
-      message: `Set population of "${burg.name}" to ${population}k (was ${oldPop}k)`,
-      data: { burgId, name: burg.name, population },
+      message: `Set population of "${burg.name}" to ${displayedPopulation(burg.population)} (was ${oldDisplayed})${promoted ? `; group ${oldGroup} → ${burg.group}` : ""}`,
+      data: {
+        burgId: burg.i,
+        name: burg.name,
+        population: displayedPopulation(burg.population),
+      },
     };
   },
 });
@@ -2176,13 +2423,54 @@ registerCommand({
   },
 });
 
+function renameRiverImpl(params: Record<string, unknown>): CommandResult {
+  const name = (params.name ?? params.newName) as string;
+  if (!name) {
+    return { success: false, message: "name is required" };
+  }
+
+  const ref = resolveRef("river", params.river ?? params.riverId, "river");
+  if (!ref.ok) return failureToResult(ref);
+  const river = ref.entity;
+
+  const oldName = river.name;
+  river.name = name;
+
+  const labelEl = document.querySelector(
+    `#rivers text[data-river="${river.i}"], #riverLabels text[data-river="${river.i}"]`,
+  );
+  if (labelEl) labelEl.textContent = name;
+
+  return {
+    success: true,
+    message: `Renamed river from "${oldName}" to "${name}"`,
+    data: { riverId: river.i, oldName, newName: name },
+  };
+}
+
 registerCommand({
-  name: "setRiverName",
-  description: "Rename a river",
+  name: "renameRiver",
+  description: "Rename a river (by name or ID)",
   parameters: {
+    river: { type: "string", description: "Name or ID of the river to rename" },
     riverId: {
       type: "number",
-      description: "ID of the river to rename",
+      description: "Optional ID of the river (alternative to river)",
+    },
+    name: { type: "string", description: "New name for the river" },
+  },
+  requiresConfirmation: false,
+  execute: renameRiverImpl,
+});
+
+registerCommand({
+  name: "setRiverName",
+  description: "Rename a river (alias of renameRiver)",
+  parameters: {
+    river: { type: "string", description: "Name or ID of the river to rename" },
+    riverId: {
+      type: "number",
+      description: "Optional ID of the river (alternative to river)",
     },
     name: {
       type: "string",
@@ -2190,34 +2478,307 @@ registerCommand({
     },
   },
   requiresConfirmation: false,
+  execute: renameRiverImpl,
+});
+
+// ============================================================================
+// SPATIAL / ENTITY-AWARE COMMANDS
+// ============================================================================
+
+registerCommand({
+  name: "findRiver",
+  description: "Find a river by name",
+  parameters: {
+    name: { type: "string", description: "Name or partial name of the river" },
+  },
+  requiresConfirmation: false,
   execute: (params) => {
-    const riverId = params.riverId as number;
-    const name = params.name as string;
+    const name = (params.name as string)?.toLowerCase();
+    if (!name) return { success: false, message: "name is required" };
 
-    if (riverId === undefined || !name) {
-      return { success: false, message: "riverId and name are required" };
-    }
-
-    const river = pack.rivers?.find((r) => r.i === riverId);
-    if (!river) {
-      return { success: false, message: `River ${riverId} not found` };
-    }
-
-    const oldName = river.name;
-    river.name = name;
-
-    // Update the SVG label if it exists
-    const labelEl = document.querySelector(
-      `#rivers text[data-river="${riverId}"], #riverLabels text[data-river="${riverId}"]`,
+    const matches = (pack.rivers || []).filter(
+      (r) => r.i && r.name?.toLowerCase().includes(name),
     );
-    if (labelEl) {
-      labelEl.textContent = name;
+    if (matches.length === 0) {
+      return { success: false, message: `No rivers found matching "${name}"` };
+    }
+
+    const lines = matches
+      .slice(0, 10)
+      .map(
+        (r) =>
+          `- ${r.name} (ID: ${r.i}): length=${r.length ? Math.round(r.length) : "?"}`,
+      );
+    return {
+      success: true,
+      message: `Found ${matches.length} river(s) matching "${name}":\n${lines.join("\n")}`,
+      data: { riverIds: matches.map((r) => r.i) },
+    };
+  },
+});
+
+registerCommand({
+  name: "describeRiver",
+  description:
+    "Describe a river's geometry: source/mouth coordinates, length, and sampled path points",
+  parameters: {
+    river: { type: "string", description: "Name or ID of the river" },
+  },
+  requiresConfirmation: false,
+  execute: (params) => {
+    const ref = resolveRef("river", params.river, "river");
+    if (!ref.ok) return failureToResult(ref);
+    const river = ref.entity;
+
+    const at = (cellId: number) => {
+      const p = pack.cells.p[cellId];
+      return p ? `(${Math.round(p[0])}, ${Math.round(p[1])})` : "?";
+    };
+    const path: number[] = Array.isArray(river.cells)
+      ? river.cells.filter((c: number) => c >= 0)
+      : [];
+    const sampleCount = Math.min(5, path.length);
+    const step =
+      sampleCount > 0 ? Math.max(1, Math.floor(path.length / sampleCount)) : 1;
+    const samples: string[] = [];
+    for (
+      let k = 0;
+      k < path.length && samples.length < sampleCount;
+      k += step
+    ) {
+      samples.push(at(path[k]));
     }
 
     return {
       success: true,
-      message: `Renamed river from "${oldName}" to "${name}"`,
-      data: { riverId, oldName, newName: name },
+      message: `River ${river.name} (ID ${river.i}): source ${at(river.source)} → mouth ${at(river.mouth)}, length ${river.length ? Math.round(river.length) : "?"}. Path: ${samples.join(" → ")}`,
+      data: {
+        riverId: river.i,
+        source: pack.cells.p[river.source],
+        mouth: pack.cells.p[river.mouth],
+        length: river.length,
+      },
+    };
+  },
+});
+
+registerCommand({
+  name: "findStatesInRegion",
+  description:
+    "List states located in a compass region (e.g. 'north-west', 'south', 'center')",
+  parameters: {
+    direction: {
+      type: "string",
+      description: "Compass region: north-west, north, east, center, etc.",
+    },
+  },
+  requiresConfirmation: false,
+  execute: (params) => {
+    const direction = params.direction as string;
+    if (!direction) return { success: false, message: "direction is required" };
+
+    const states = statesInRegion(direction);
+    if (states.length === 0) {
+      return {
+        success: false,
+        message: `No states found in the ${direction}.`,
+      };
+    }
+
+    const lines = states.map(
+      (s) =>
+        `- ${s.name} (ID: ${s.id}) at (${Math.round(s.pole[0])}, ${Math.round(s.pole[1])})`,
+    );
+    return {
+      success: true,
+      message: `States in the ${direction}:\n${lines.join("\n")}`,
+      data: { states },
+    };
+  },
+});
+
+registerCommand({
+  name: "resizeBurg",
+  description:
+    "Make a burg bigger or smaller. Scales population and recomputes its size group (village → town → city). Note: a capital's icon size is fixed by its group, so the icon may not change even though population does.",
+  parameters: {
+    burg: { type: "string", description: "Name or ID of the burg to resize" },
+    change: {
+      type: "string",
+      description: "Direction of change: 'bigger' or 'smaller'",
+      enum: ["bigger", "smaller"],
+    },
+    factor: {
+      type: "number",
+      description: "Optional explicit multiplier (e.g. 2 to double)",
+    },
+  },
+  requiresConfirmation: false,
+  execute: (params) => {
+    const ref = resolveRef("burg", params.burg, "burg");
+    if (!ref.ok) return failureToResult(ref);
+    const burg = ref.entity;
+
+    if (burg.lock) {
+      return { success: false, message: `Burg "${burg.name}" is locked` };
+    }
+
+    let factor = params.factor as number | undefined;
+    if (factor === undefined) {
+      const change = (params.change as string) || "bigger";
+      factor = change === "smaller" ? 1 / 1.5 : 1.5;
+    }
+    if (!(factor > 0)) {
+      return { success: false, message: "factor must be positive" };
+    }
+
+    const oldDisplayed = displayedPopulation(burg.population ?? 0);
+    const oldGroup = burg.group;
+    burg.population = Math.max((burg.population ?? 0.01) * factor, 0.01);
+
+    if (typeof Burgs?.changeGroup === "function") {
+      Burgs.changeGroup(burg, null);
+    }
+    const promoted = burg.group && burg.group !== oldGroup;
+
+    return {
+      success: true,
+      message: `Resized "${burg.name}": population ${oldDisplayed} → ${displayedPopulation(burg.population)}${promoted ? ` (group ${oldGroup} → ${burg.group})` : " (no group change — icon size is per-group)"}`,
+      data: {
+        burgId: burg.i,
+        population: displayedPopulation(burg.population),
+        group: burg.group,
+      },
+    };
+  },
+});
+
+registerCommand({
+  name: "addMountainRange",
+  description:
+    "Raise a mountain range between two states (by name) or between two coordinates. Land-only edit: the coastline and rivers are left unchanged.",
+  parameters: {
+    betweenA: {
+      type: "string",
+      description: "Optional first state name (use with betweenB)",
+    },
+    betweenB: {
+      type: "string",
+      description: "Optional second state name (use with betweenA)",
+    },
+    x1: { type: "number", description: "Optional start X coordinate" },
+    y1: { type: "number", description: "Optional start Y coordinate" },
+    x2: { type: "number", description: "Optional end X coordinate" },
+    y2: { type: "number", description: "Optional end Y coordinate" },
+    height: {
+      type: "number",
+      description: "Optional ridge height 1-100 (default 50)",
+    },
+  },
+  requiresConfirmation: true,
+  execute: (params) => {
+    if (typeof HeightmapGenerator?.setGraph !== "function" || !grid) {
+      return {
+        success: false,
+        message: "Heightmap generator is not available.",
+      };
+    }
+
+    // Resolve the two ridge endpoints to GRID cells.
+    let fromCell: number;
+    let toCell: number;
+    let label: string;
+
+    if (params.betweenA !== undefined && params.betweenB !== undefined) {
+      const a = resolveOne("state", String(params.betweenA), "state");
+      if (!a.ok) return failureToResult(a);
+      const b = resolveOne("state", String(params.betweenB), "state");
+      if (!b.ok) return failureToResult(b);
+      const corridor = corridorBetween(a.id, b.id);
+      if (!corridor) {
+        return {
+          success: false,
+          message: `Could not compute a corridor between ${a.name} and ${b.name} (missing label anchors).`,
+        };
+      }
+      fromCell = corridor.fromCell;
+      toCell = corridor.toCell;
+      label = `between ${a.name} and ${b.name}`;
+    } else if (
+      params.x1 !== undefined &&
+      params.y1 !== undefined &&
+      params.x2 !== undefined &&
+      params.y2 !== undefined
+    ) {
+      fromCell = window.findGridCell(params.x1 as number, params.y1 as number);
+      toCell = window.findGridCell(params.x2 as number, params.y2 as number);
+      label = `from (${params.x1}, ${params.y1}) to (${params.x2}, ${params.y2})`;
+    } else {
+      return {
+        success: false,
+        message:
+          "Provide two states (betweenA, betweenB) or two coordinates (x1,y1,x2,y2).",
+      };
+    }
+
+    const height = Math.max(1, Math.min(100, (params.height as number) ?? 50));
+
+    // Raise the ridge on a grid copy (heightmap-editor.js:678-689 land-brush).
+    const gridHeights = grid.cells.h as unknown as Uint8Array;
+    HeightmapGenerator.setGraph(grid);
+    // rangeX/rangeY are unused when explicit cell ids are passed (editor passes null).
+    HeightmapGenerator.addRange(
+      "1",
+      String(height),
+      null as unknown as string,
+      null as unknown as string,
+      fromCell,
+      toCell,
+    );
+    const changed = HeightmapGenerator.getHeights() as Uint8Array | null;
+    if (!changed) {
+      return { success: false, message: "Heightmap computation failed." };
+    }
+
+    // Land-only write-back: skip any cell that was water, so the coastline (the
+    // height-20 threshold) is guaranteed unchanged — no reGraph, no entity churn.
+    let raised = 0;
+    for (let i = 0; i < gridHeights.length; i++) {
+      if (changed[i] === gridHeights[i]) continue;
+      if (gridHeights[i] < 20) continue; // do not create new land
+      gridHeights[i] = changed[i];
+      raised++;
+    }
+
+    if (raised === 0) {
+      return {
+        success: false,
+        message: `No land cells ${label} to raise (the corridor may run over water).`,
+      };
+    }
+
+    // Copy grid heights back to pack cells (restoreKeptData pattern).
+    for (const i of pack.cells.i) {
+      pack.cells.h[i] = gridHeights[pack.cells.g[i]];
+    }
+
+    // Recompute cheap derived layers behind the usual function guards.
+    if (typeof calculateTemperatures === "function") calculateTemperatures();
+    if (typeof Biomes?.define === "function") Biomes.define();
+    if (typeof rankCells === "function") rankCells();
+
+    // Targeted re-render.
+    const on = (id: string) =>
+      typeof layerIsOn === "function" ? layerIsOn(id) : false;
+    if (on("toggleHeight") && typeof drawHeightmap === "function")
+      drawHeightmap();
+    if (typeof drawReliefIcons === "function") drawReliefIcons();
+    if (on("toggleBiomes") && typeof drawBiomes === "function") drawBiomes();
+
+    return {
+      success: true,
+      message: `Raised a mountain range ${label} (${raised} land cells to height ${height}). Coastline and rivers are unchanged; a river may visually cross the ridge — use the river editor to adjust if needed.`,
+      data: { raised, height, fromCell, toCell },
     };
   },
 });
