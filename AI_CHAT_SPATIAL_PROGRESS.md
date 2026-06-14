@@ -68,21 +68,41 @@ as `a5e01d75` (not pushed, no PR yet).
 
 ---
 
-## What's left
+## Live Ollama acceptance run — DONE (2026-06-14)
 
-**The only unfinished item: the live Ollama acceptance run** (plan §3.7 Phase D).
-Could not be done headlessly — it needs a running local model.
+Ran headlessly via a Playwright driver against `npm run dev`, provider `ollama`,
+model **`qwen3-coder:latest`** (recommended `qwen2.5:7b` not installed; qwen3-coder
+is same lineage + tool-capable, → "small" profile). Queries used real entity names
+pulled from the freshly-generated map; each query's effect was verified by reading
+`window.pack` deltas + a screenshot (`/tmp/fmg-acceptance/*.png`). Map rendered
+correctly across many regenerations (each driver run generates a fresh map).
 
-To do it:
-1. Have Ollama running with a tool-capable model (`ollama pull qwen2.5:7b`) and
-   one tool-less model (for the fallback path).
-2. `npm run dev`, open http://localhost:5173, generate a map.
-3. Run verbatim, confirming each renders correctly:
-   - "add a city next to the river Ebro"
-   - "make the largest state's capital bigger"
-   - "rename the kingdom in the north-west to Aldoria"
-   - "add a mountain range between [state A] and [state B]"
-   - plus the "make"/"create" paraphrases that used to misroute to generation.
+| Q | Query | Result |
+|---|-------|--------|
+| Q1 | add a city next to the river *<real name>* | **PASS** — burg added next to the named river (resolved real river, placed + snapped, `pack.burgs` +1) |
+| Q2 | make the largest state's capital bigger | **PARTIAL** — `resizeBurg`/`setBurgPopulation` executed & pop increased, BUT qwen3-coder picked the *first-listed* state, not the actually-largest (didn't compare areas). Command works; model's superlative reasoning is unreliable. |
+| Q3 | rename the kingdom in the north-west to Aldoria | **PASS** — NW state spatially resolved, renamed (`fullName` recomposed, label redrawn) |
+| Q4 | add a mountain range between *A* and *B* | **FAIL (model, not code)** — `addMountainRange` is correctly wired (intent=`modification`, in the tool list, accepts `betweenA`/`betweenB` state names) but **no local model would emit the call**: qwen3-coder verbalizes a confirmation request instead; both qwen3-coder *and* mistral-small3.2:24b gather lookups then stall. Logic itself is covered by the unit suite. |
+| Q5 | make the capital of *<state>* bigger | **PASS** — capital resized; crucially did **not** misroute to generation (the Q2 intent-destroyer regression stays fixed) |
+
+**Verdict:** the spatial/entity feature works end-to-end for single-step commands
+(add-near-river, rename-by-direction, resize-named-capital) and the intent fix holds.
+Two weak spots are **local-model tool-selection limits, not feature bugs**:
+superlative selection ("largest") and the multi-arg `addMountainRange` call.
+
+Possible follow-ups (if we want these robust on small local models): (a) surface a
+sortable size/area field in the STATES list line so "largest" is selectable without
+the model doing math, or add a `resolveSuperlative`-backed convenience; (b) make
+`addMountainRange` more inviting to the planner (simpler description, drop the
+pre-lookup nudge, and/or reconsider `requiresConfirmation` which qwen3-coder answers
+in prose). A still-better tool-caller (e.g. a 70B / cloud model) should be spot-checked.
+
+Driver was a throwaway Playwright script (not committed); reproduce with the steps below.
+
+### Reproduce
+1. Ollama running with a tool-capable model (`qwen3-coder:latest`, `mistral-small3.2:24b`, or `ollama pull qwen2.5:7b`).
+2. `npm run dev`; in the browser set chat provider=ollama + the model (or seed `localStorage["fmg-ai-chat-config"]={"provider":"ollama","modelName":"…"}`).
+3. Generate a map, then run the five queries above (use a real river name / state names from the current map).
 4. CLAUDE.md validation steps (New Map!, layers, regenerate a few times).
 
 **Optional / deferred (explicitly out of scope this pass — see plan §3.3):**

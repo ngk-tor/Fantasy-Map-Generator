@@ -200,7 +200,10 @@ The AI chat system (`src/modules/ai-chat*.ts`) provides a conversational interfa
 | `ai-chat-commands.ts` | Command registry and execution |
 | `ai-chat-context.ts` | Extracts map state as LLM-friendly context |
 | `ai-chat-spatial.ts` | Spatial analysis helpers (`getSpatialSummary()`, `describeCoordinate()`) |
+| `ai-chat-resolve.ts` | Resolves natural-language entity references (e.g. "the river near X") to map entities for spatial commands |
 | `ai-chat-types.ts` | Shared type definitions |
+
+Each module has a colocated `*.test.ts`; see also the cross-cutting `ai-chat-acceptance.test.ts`, `ai-chat-commands-spatial.test.ts`, and `ai-chat-spatial-resolve.test.ts` suites.
 
 Supports Ollama (local), OpenAI, and Anthropic as providers. Provider/model config is persisted in `localStorage` under `fmg-ai-chat-config`; chat history is persisted in `sessionStorage` under `fmg-ai-chat-history` (max 50 messages).
 
@@ -237,8 +240,8 @@ When updating version:
 
 ## Testing
 
-- **Unit tests**: `src/**/*.test.ts` - Run with `npm run test`
-- **Browser tests**: Uses Playwright provider - Run with `npm run test:browser`
+- **Unit tests**: `src/**/*.test.ts` - Run with `npm run test`. Default Vitest config lives in `vite.config.ts` (there is no standalone `vitest.config.ts`).
+- **Browser tests**: Uses Playwright provider via `vitest.browser.config.ts` - Run with `npm run test:browser`
 - **E2E tests**: `tests/e2e/*.spec.ts` - Run with `npm run test:e2e`
   - `layers.spec.ts` - Layer rendering with 30+ snapshot tests
   - `burgs.spec.ts` - City/settlement functionality
